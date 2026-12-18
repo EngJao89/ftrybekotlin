@@ -45,3 +45,55 @@ Ou abra o projeto no Android Studio e execute a configuração `app`.
 
 Ainda não utilizados. Quando forem adotados, o registro do app deve usar o
 applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug).
+
+## Arquitetura
+
+MVVM + Clean Architecture em um único módulo, separada por pacotes em `br.com.ftrybe`:
+
+```
+br.com.ftrybe
+├── domain/                 # Kotlin puro (sem Android, sem data)
+│   ├── model/              # Entidades de domínio
+│   ├── repository/         # Interfaces (contratos) dos repositórios
+│   └── usecase/            # Casos de uso
+├── data/                   # Implementa os contratos do domain
+│   ├── datasource/         # Fontes de dados (local/remota)
+│   ├── model/              # DTOs/entidades + mappers para o domain
+│   └── repository/         # Implementações dos repositórios
+├── presentation/           # UI (Compose) + ViewModels
+│   ├── base/               # BaseViewModel, UiState, UiEvent, UiEffect
+│   └── <feature>/          # Screen, ViewModel e contrato (State/Event/Effect)
+├── di/                     # Módulos do Koin
+├── FTrybeApplication.kt    # Inicializa o Koin
+└── MainActivity.kt
+```
+
+### Regra de dependência
+
+`presentation → domain ← data`
+
+- `domain` não depende de Android, `data`, `presentation` nem do Koin.
+- `data` e `presentation` dependem de `domain`, mas não entre si.
+- A regra é verificada pelo teste `DomainDependencyRulesTest`.
+
+### Fluxo (MVVM unidirecional)
+
+`Screen` → `onEvent(UiEvent)` → `ViewModel` → `UseCase` → `Repository` (interface) → `RepositoryImpl` → `DataSource`.
+O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (eventos únicos, como snackbar).
+
+### Injeção de dependência
+
+Koin (sem geração de código), módulos em `di/AppModules.kt`: `coreModule`, `dataModule`,
+`domainModule` e `presentationModule`.
+
+### Feature de exemplo: `welcome`
+
+Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `WelcomeRepository`/`WelcomeRepositoryImpl`,
+`LocalWelcomeDataSource` e `WelcomeViewModel` (`WelcomeUiState`, `WelcomeUiEvent`, `WelcomeUiEffect`).
+
+### Como criar uma nova feature
+
+1. `domain`: modelo, interface do repositório e use case.
+2. `data`: DTO + mapper, data source e implementação do repositório.
+3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen.
+4. `di`: registrar as dependências nos módulos.
