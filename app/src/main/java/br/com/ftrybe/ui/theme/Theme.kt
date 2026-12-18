@@ -1,4 +1,4 @@
-package com.rootslab.ftrybe_kotlin.ui.theme
+package br.com.ftrybe.ui.theme
 
 import android.app.Activity
 import android.os.Build

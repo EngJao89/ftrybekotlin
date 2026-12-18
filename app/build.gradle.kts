@@ -4,14 +4,14 @@ plugins {
 }
 
 android {
-    namespace = "com.rootslab.ftrybe_kotlin"
+    namespace = "br.com.ftrybe"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.rootslab.ftrybe_kotlin"
-        minSdk = 24
+        applicationId = "br.com.ftrybe"
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -20,7 +20,13 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+            isDebuggable = true
+        }
         release {
+            isDebuggable = false
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
