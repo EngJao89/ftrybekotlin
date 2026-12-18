@@ -1,4 +1,4 @@
-package com.rootslab.ftrybe_kotlin
+package br.com.ftrybe
 
 import org.junit.Test
 
