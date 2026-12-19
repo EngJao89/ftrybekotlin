@@ -26,7 +26,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import br.com.ftrybe.R
 import br.com.ftrybe.presentation.base.LoadState
-import br.com.ftrybe.ui.theme.FtrybekotlinTheme
+import br.com.ftrybe.ui.theme.FTrybeTheme
 
 /**
  * Renderiza os estados de loading, erro e vazio de forma padronizada;
@@ -118,17 +118,17 @@ private fun MessageContent(
 @Preview(showBackground = true, name = "Loading")
 @Composable
 private fun LoadingContentPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { LoadingContent() }
+    FTrybeTheme(dynamicColor = false) { LoadingContent() }
 }
 
 @Preview(showBackground = true, name = "Error")
 @Composable
 private fun ErrorContentPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { ErrorContent(onRetry = {}) }
+    FTrybeTheme(dynamicColor = false) { ErrorContent(onRetry = {}) }
 }
 
 @Preview(showBackground = true, name = "Empty")
 @Composable
 private fun EmptyContentPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { EmptyContent(message = "Nada por aqui ainda.") }
+    FTrybeTheme(dynamicColor = false) { EmptyContent(message = "Nada por aqui ainda.") }
 }
