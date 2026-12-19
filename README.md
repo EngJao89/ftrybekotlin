@@ -97,3 +97,16 @@ Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `Welc
 2. `data`: DTO + mapper, data source e implementação do repositório.
 3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen.
 4. `di`: registrar as dependências nos módulos.
+
+## Telas principais (Compose)
+
+Navegação por `NavigationBar` em `presentation/main/MainScreen.kt`, com três telas:
+`home` (destaques), `explore` (categorias) e `profile` (perfil do usuário).
+
+- Cada tela tem `Route` (liga ao ViewModel via Koin) e `Screen` stateless (state hoisting: recebe `state` e `onEvent`).
+- Estado de conteúdo modelado por `LoadState` (`Loading`, `Error`, `Success`); o estado vazio é derivado de `Success`
+  e os três são renderizados por `LoadStateContent` (`presentation/components`).
+- Cada `Screen` tem `@Preview` para loading, erro, vazio e conteúdo.
+- Acessibilidade: textos de estado, `contentDescription` no avatar/loading, títulos marcados como `heading` e
+  botões com área de toque mínima de 48dp. Strings em `res/values/strings.xml`.
+- Os dados vêm de data sources locais em memória até existir uma API real.

@@ -1,3 +1,30 @@
 <resources>
     <string name="app_name">ftrybe-kotlin</string>
+
+    <!-- Estados comuns -->
+    <string name="state_loading">Carregando</string>
+    <string name="state_error">Não foi possível carregar o conteúdo.</string>
+    <string name="action_retry">Tentar novamente</string>
+
+    <!-- Navegação principal -->
+    <string name="nav_home">Início</string>
+    <string name="nav_explore">Explorar</string>
+    <string name="nav_profile">Perfil</string>
+
+    <!-- Início -->
+    <string name="home_title">Destaques</string>
+    <string name="home_empty">Nenhum destaque por enquanto.</string>
+
+    <!-- Explorar -->
+    <string name="explore_title">Explorar</string>
+    <string name="explore_empty">Nenhuma categoria disponível.</string>
+    <plurals name="explore_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d itens</item>
+    </plurals>
+
+    <!-- Perfil -->
+    <string name="profile_title">Perfil</string>
+    <string name="profile_empty">Perfil indisponível.</string>
+    <string name="profile_avatar_description">Avatar de %1$s</string>
 </resources>
