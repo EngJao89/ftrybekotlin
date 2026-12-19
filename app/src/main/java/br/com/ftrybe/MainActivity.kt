@@ -6,7 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
-import br.com.ftrybe.presentation.welcome.WelcomeRoute
+import br.com.ftrybe.presentation.main.MainRoute
 import br.com.ftrybe.ui.theme.FtrybekotlinTheme
 
 class MainActivity : ComponentActivity() {
@@ -15,7 +15,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             FtrybekotlinTheme {
-                WelcomeRoute(modifier = Modifier.fillMaxSize())
+                MainRoute(modifier = Modifier.fillMaxSize())
             }
         }
     }
