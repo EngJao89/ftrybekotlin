@@ -1,12 +1,29 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+# Regras do R8 (AGP combina todos os arquivos de src/main/keepRules).
+# https://d.android.com/r/tools/r8/keep-rules
 #
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Hardening (FTR-45) — diretrizes para manter este arquivo:
+#  - NÃO use `-dontobfuscate`, `-dontshrink` nem `-dontoptimize`.
+#  - NÃO use `-keep class br.com.ftrybe.** { *; }`. Mantenha somente o que é acessado por
+#    reflexão/serialização, da forma mais restrita possível, e justifique com um comentário.
+#  - Essas regras são verificadas por SecurityHardeningRulesTest.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Stack traces úteis (o mapping.txt do release deve ser arquivado para desofuscar).
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
+
+# Remove chamadas a android.util.Log do bytecode de release (segunda camada além do AppLogger).
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+    public static int e(...);
+}
+
+# Rotas tipadas do Navigation Compose são resolvidas via kotlinx.serialization. As regras da
+# própria biblioteca cobrem o caso comum; aqui mantemos explicitamente o serializer das rotas.
+-keepclassmembers @kotlinx.serialization.Serializable class br.com.ftrybe.** {
+    *** Companion;
+    *** INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}

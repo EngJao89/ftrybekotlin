@@ -1,5 +1,7 @@
 package br.com.ftrybe.di
 
+import android.content.Context
+import br.com.ftrybe.BuildConfig
 import br.com.ftrybe.data.datasource.CategoryDataSource
 import br.com.ftrybe.data.datasource.HighlightDataSource
 import br.com.ftrybe.data.datasource.LocalCategoryDataSource
@@ -12,10 +14,13 @@ import br.com.ftrybe.data.repository.CategoryRepositoryImpl
 import br.com.ftrybe.data.repository.HighlightRepositoryImpl
 import br.com.ftrybe.data.repository.ProfileRepositoryImpl
 import br.com.ftrybe.data.repository.WelcomeRepositoryImpl
+import br.com.ftrybe.data.security.AndroidDeviceIntegrityChecker
 import br.com.ftrybe.domain.repository.CategoryRepository
 import br.com.ftrybe.domain.repository.HighlightRepository
 import br.com.ftrybe.domain.repository.ProfileRepository
 import br.com.ftrybe.domain.repository.WelcomeRepository
+import br.com.ftrybe.domain.security.DeviceIntegrityChecker
+import br.com.ftrybe.domain.security.EvaluateDeviceIntegrityUseCase
 import br.com.ftrybe.domain.usecase.GetCategoriesUseCase
 import br.com.ftrybe.domain.usecase.GetHighlightsUseCase
 import br.com.ftrybe.domain.usecase.GetProfileUseCase
@@ -23,6 +28,7 @@ import br.com.ftrybe.domain.usecase.GetWelcomeMessageUseCase
 import br.com.ftrybe.presentation.explore.ExploreViewModel
 import br.com.ftrybe.presentation.home.HomeViewModel
 import br.com.ftrybe.presentation.profile.ProfileViewModel
+import br.com.ftrybe.presentation.security.SecurityViewModel
 import br.com.ftrybe.presentation.welcome.WelcomeViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +54,14 @@ val dataModule = module {
 
     single<ProfileDataSource> { LocalProfileDataSource(ioDispatcher = get(IoDispatcher)) }
     single<ProfileRepository> { ProfileRepositoryImpl(dataSource = get()) }
+
+    single<DeviceIntegrityChecker> {
+        AndroidDeviceIntegrityChecker.create(
+            context = get<Context>(),
+            expectedSigningSha256 = BuildConfig.EXPECTED_SIGNING_SHA256,
+            dispatcher = get(IoDispatcher),
+        )
+    }
 }
 
 val domainModule = module {
@@ -55,6 +69,7 @@ val domainModule = module {
     factory { GetHighlightsUseCase(repository = get()) }
     factory { GetCategoriesUseCase(repository = get()) }
     factory { GetProfileUseCase(repository = get()) }
+    factory { EvaluateDeviceIntegrityUseCase(checker = get()) }
 }
 
 val presentationModule = module {
@@ -62,6 +77,7 @@ val presentationModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::ExploreViewModel)
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::SecurityViewModel)
 }
 
 val appModules = listOf(coreModule, dataModule, domainModule, presentationModule)
