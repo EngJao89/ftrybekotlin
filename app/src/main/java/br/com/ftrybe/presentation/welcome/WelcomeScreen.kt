@@ -21,7 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.ftrybe.domain.model.WelcomeMessage
-import br.com.ftrybe.ui.theme.FtrybekotlinTheme
+import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -85,7 +85,7 @@ fun WelcomeScreen(
 @Preview(showBackground = true)
 @Composable
 private fun WelcomeScreenPreview() {
-    FtrybekotlinTheme {
+    FTrybeTheme {
         WelcomeScreen(
             state = WelcomeUiState(
                 message = WelcomeMessage(

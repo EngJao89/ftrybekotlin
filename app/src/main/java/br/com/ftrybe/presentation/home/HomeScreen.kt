@@ -24,7 +24,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.domain.model.Highlight
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
-import br.com.ftrybe.ui.theme.FtrybekotlinTheme
+import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -88,19 +88,19 @@ private val previewHighlights = listOf(
 @Preview(showBackground = true, name = "Home - Loading")
 @Composable
 private fun HomeScreenLoadingPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { HomeScreen(HomeUiState(LoadState.Loading), onEvent = {}) }
+    FTrybeTheme(dynamicColor = false) { HomeScreen(HomeUiState(LoadState.Loading), onEvent = {}) }
 }
 
 @Preview(showBackground = true, name = "Home - Error")
 @Composable
 private fun HomeScreenErrorPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { HomeScreen(HomeUiState(LoadState.Error), onEvent = {}) }
+    FTrybeTheme(dynamicColor = false) { HomeScreen(HomeUiState(LoadState.Error), onEvent = {}) }
 }
 
 @Preview(showBackground = true, name = "Home - Empty")
 @Composable
 private fun HomeScreenEmptyPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
+    FTrybeTheme(dynamicColor = false) {
         HomeScreen(HomeUiState(LoadState.Success(emptyList())), onEvent = {})
     }
 }
@@ -108,7 +108,7 @@ private fun HomeScreenEmptyPreview() {
 @Preview(showBackground = true, name = "Home - Content")
 @Composable
 private fun HomeScreenContentPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
+    FTrybeTheme(dynamicColor = false) {
         HomeScreen(HomeUiState(LoadState.Success(previewHighlights)), onEvent = {})
     }
 }

@@ -26,7 +26,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.domain.model.UserProfile
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
-import br.com.ftrybe.ui.theme.FtrybekotlinTheme
+import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -111,19 +111,19 @@ private val previewProfile = UserProfile(
 @Preview(showBackground = true, name = "Profile - Loading")
 @Composable
 private fun ProfileScreenLoadingPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { ProfileScreen(ProfileUiState(LoadState.Loading), onEvent = {}) }
+    FTrybeTheme(dynamicColor = false) { ProfileScreen(ProfileUiState(LoadState.Loading), onEvent = {}) }
 }
 
 @Preview(showBackground = true, name = "Profile - Error")
 @Composable
 private fun ProfileScreenErrorPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { ProfileScreen(ProfileUiState(LoadState.Error), onEvent = {}) }
+    FTrybeTheme(dynamicColor = false) { ProfileScreen(ProfileUiState(LoadState.Error), onEvent = {}) }
 }
 
 @Preview(showBackground = true, name = "Profile - Empty")
 @Composable
 private fun ProfileScreenEmptyPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
+    FTrybeTheme(dynamicColor = false) {
         ProfileScreen(ProfileUiState(LoadState.Success(UserProfile("", "", ""))), onEvent = {})
     }
 }
@@ -131,7 +131,7 @@ private fun ProfileScreenEmptyPreview() {
 @Preview(showBackground = true, name = "Profile - Content")
 @Composable
 private fun ProfileScreenContentPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
+    FTrybeTheme(dynamicColor = false) {
         ProfileScreen(ProfileUiState(LoadState.Success(previewProfile)), onEvent = {})
     }
 }

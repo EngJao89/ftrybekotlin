@@ -1,6 +1,12 @@
 package br.com.ftrybe.presentation.main
 
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.Intent
+import android.content.res.Configuration
+import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
@@ -11,54 +17,71 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.core.util.Consumer
+import androidx.navigation.NavDestination
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
 import br.com.ftrybe.R
-import br.com.ftrybe.presentation.explore.ExploreRoute
-import br.com.ftrybe.presentation.home.HomeRoute
-import br.com.ftrybe.presentation.profile.ProfileRoute
-import br.com.ftrybe.ui.theme.FtrybekotlinTheme
+import br.com.ftrybe.presentation.navigation.AppRoute
+import br.com.ftrybe.presentation.navigation.FTrybeNavHost
+import br.com.ftrybe.presentation.navigation.navigateToTopLevel
+import br.com.ftrybe.ui.theme.FTrybeTheme
 
 enum class MainDestination(
+    val route: AppRoute,
     @param:StringRes val labelRes: Int,
     val icon: ImageVector,
 ) {
-    Home(R.string.nav_home, Icons.Default.Home),
-    Explore(R.string.nav_explore, Icons.Default.Search),
-    Profile(R.string.nav_profile, Icons.Default.Person),
+    Home(AppRoute.Home, R.string.nav_home, Icons.Default.Home),
+    Explore(AppRoute.Explore, R.string.nav_explore, Icons.Default.Search),
+    Profile(AppRoute.Profile, R.string.nav_profile, Icons.Default.Person),
 }
 
-/** Casca de navegação com as telas principais. Os ViewModels ficam escopados à Activity. */
+/** Casca de navegação principal ligada ao [NavHostController] e a novos deep links da Activity. */
 @Composable
-fun MainRoute(modifier: Modifier = Modifier) {
-    var selected by rememberSaveable { mutableStateOf(MainDestination.Home) }
+fun MainRoute(
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
+    val activity = LocalContext.current.findComponentActivity()
+    DisposableEffect(activity, navController) {
+        if (activity == null) return@DisposableEffect onDispose {}
+        val listener = Consumer<Intent> { intent -> navController.handleDeepLink(intent) }
+        activity.addOnNewIntentListener(listener)
+        onDispose { activity.removeOnNewIntentListener(listener) }
+    }
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val selected = backStackEntry?.destination.currentMainDestination()
 
     MainScreen(
         selected = selected,
-        onDestinationSelected = { selected = it },
+        onDestinationSelected = { destination -> navController.navigateToTopLevel(destination.route) },
         modifier = modifier,
-    ) { destination, contentModifier ->
-        when (destination) {
-            MainDestination.Home -> HomeRoute(modifier = contentModifier)
-            MainDestination.Explore -> ExploreRoute(modifier = contentModifier)
-            MainDestination.Profile -> ProfileRoute(modifier = contentModifier)
-        }
+    ) { contentModifier ->
+        FTrybeNavHost(
+            navController = navController,
+            modifier = contentModifier,
+        )
     }
 }
 
 @Composable
 fun MainScreen(
-    selected: MainDestination,
+    selected: MainDestination?,
     onDestinationSelected: (MainDestination) -> Unit,
     modifier: Modifier = Modifier,
-    content: @Composable (MainDestination, Modifier) -> Unit,
+    content: @Composable (Modifier) -> Unit,
 ) {
     Scaffold(
         modifier = modifier,
@@ -76,16 +99,32 @@ fun MainScreen(
             }
         },
     ) { innerPadding ->
-        content(selected, Modifier.padding(innerPadding))
+        content(Modifier.padding(innerPadding))
     }
 }
 
-@Preview(showBackground = true, name = "Main - Navigation")
+private fun NavDestination?.currentMainDestination(): MainDestination? =
+    MainDestination.entries.firstOrNull { destination ->
+        this?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+    }
+
+private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
+    is ComponentActivity -> this
+    is ContextWrapper -> baseContext.findComponentActivity()
+    else -> null
+}
+
+@Preview(showBackground = true, name = "Main - Light")
+@Preview(
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+    name = "Main - Dark",
+)
 @Composable
 private fun MainScreenPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
-        MainScreen(selected = MainDestination.Home, onDestinationSelected = {}) { destination, contentModifier ->
-            Text(text = destination.name, modifier = contentModifier)
+    FTrybeTheme(dynamicColor = false) {
+        MainScreen(selected = MainDestination.Home, onDestinationSelected = {}) { contentModifier ->
+            Text(text = MainDestination.Home.name, modifier = contentModifier)
         }
     }
 }
