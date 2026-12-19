@@ -1,0 +1,22 @@
+---
+description: Hardening de segurança do app (R8, logs, FLAG_SECURE, detecção de root/debug, assinatura)
+alwaysApply: true
+---
+
+# Hardening de segurança (FTR-45)
+
+Este projeto mantém proteções de segurança verificadas por testes. Ao desenvolver, preserve-as
+(detalhes na seção "Segurança (hardening)" do README):
+
+- **R8**: nunca desative nem restrinja a ofuscação do release (`packageScope`, `-dontobfuscate`,
+  `-dontshrink`, `-dontoptimize`, `-keep class br.com.ftrybe.** { *; }`). Regras de keep novas em
+  `app/src/main/keepRules/rules.keep`, restritas e comentadas.
+- **Release**: `isDebuggable = false`; sem `android:debuggable`, cleartext ou `allowBackup="true"` no manifesto.
+- **Logs**: usar somente `AppLogger` (`core/logging`). Proibido `android.util.Log`, `println`, `System.out`,
+  `printStackTrace`. Nunca logar dados pessoais/tokens.
+- **Novas rotas** (`AppRoute`): declarar `requiresSecureScreen` (true para dados sensíveis) e incluir em `AppRoute.all`.
+- **Detecção de integridade**: novos sinais em `SecuritySignal` (com peso) + `SignalDetector` registrado em
+  `AndroidDeviceIntegrityChecker.create`. Sinais nunca são decisão única; só o risco agregado (`HIGH`) gera aviso.
+- A camada `domain` continua sem dependências de Android.
+- Antes de concluir mudanças relevantes, rode `./gradlew test assembleRelease`. Se
+  `SecurityHardeningRulesTest` ou `verifyReleaseObfuscation` falhar, corrija o código — não enfraqueça o teste.

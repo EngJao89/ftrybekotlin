@@ -35,6 +35,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.presentation.navigation.AppRoute
 import br.com.ftrybe.presentation.navigation.FTrybeNavHost
 import br.com.ftrybe.presentation.navigation.navigateToTopLevel
+import br.com.ftrybe.presentation.security.SecureWindow
 import br.com.ftrybe.ui.theme.FTrybeTheme
 
 enum class MainDestination(
@@ -63,6 +64,9 @@ fun MainRoute(
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val selected = backStackEntry?.destination.currentMainDestination()
+
+    // Fail-safe: enquanto a rota atual é desconhecida, a janela permanece protegida.
+    SecureWindow(secure = backStackEntry?.destination.currentRoute()?.requiresSecureScreen ?: true)
 
     MainScreen(
         selected = selected,
@@ -106,6 +110,11 @@ fun MainScreen(
 private fun NavDestination?.currentMainDestination(): MainDestination? =
     MainDestination.entries.firstOrNull { destination ->
         this?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
+    }
+
+private fun NavDestination?.currentRoute(): AppRoute? =
+    AppRoute.all.firstOrNull { route ->
+        this?.hierarchy?.any { it.hasRoute(route::class) } == true
     }
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {

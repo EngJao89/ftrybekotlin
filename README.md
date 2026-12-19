@@ -117,3 +117,57 @@ Navegação por `NavigationBar` em `presentation/main/MainScreen.kt` integrada a
 - Acessibilidade: textos de estado, `contentDescription` no avatar/loading, títulos marcados como `heading` e
   botões com área de toque mínima de 48dp. Strings em `res/values/strings.xml`.
 - Os dados vêm de data sources locais em memória até existir uma API real.
+
+## Segurança (hardening)
+
+Implementado em FTR-45. Dificulta engenharia reversa e adulteração do app em runtime. As proteções são
+**mantidas automaticamente**: `SecurityHardeningRulesTest` (roda em `./gradlew test`) e a task
+`verifyReleaseObfuscation` (roda após `assembleRelease`/`bundleRelease`) falham o build se algo for desfeito.
+
+| Proteção | Onde | Como é mantida |
+| --- | --- | --- |
+| Ofuscação/otimização R8 em **todo** o código do app | `release { optimization { enable = true } }` em `app/build.gradle.kts` + `app/src/main/keepRules/rules.keep` | `verifyReleaseObfuscation` exige ≥ 50% das classes de `br.com.ftrybe` renomeadas no `mapping.txt`; o teste proíbe `packageScope`, `-dontobfuscate`/`-dontshrink`/`-dontoptimize` e `-keep class br.com.ftrybe.** { *; }` |
+| `debuggable` desativado e logs removidos em release | `isDebuggable = false`; `AppLogger` (`core/logging`) + `-assumenosideeffects android.util.Log` | O teste proíbe `android.util.Log`, `println`, `System.out` e `printStackTrace` fora do `AppLogger`, e `android:debuggable`/cleartext no manifesto |
+| Detecção de root, debugger e emulador (sinais, não decisão única) | `domain/security` + `data/security` | Cada sinal tem um peso (`SecuritySignal`); só a soma define o risco (`DeviceIntegrityReport`). O app só exibe um aviso dispensável com risco `HIGH` |
+| Verificação da assinatura do APK | `SignatureDetector` + `BuildConfig.EXPECTED_SIGNING_SHA256` | Sinal `SIGNATURE_MISMATCH` (peso 4) se o certificado diferir do esperado |
+| `FLAG_SECURE` em telas sensíveis | `AppRoute.requiresSecureScreen` + `SecureWindow` | Propriedade **sem valor padrão**: o compilador obriga cada nova rota a decidir; `MainRoute` aplica a flag (e, com rota desconhecida, protege por padrão) |
+| Backup desativado | `android:allowBackup="false"` | Verificado pelo teste |
+
+### Regras para novos desenvolvimentos
+
+- **Nova tela/rota**: declare `requiresSecureScreen` em `AppRoute` e inclua a rota em `AppRoute.all`. Use `true` para
+  dados pessoais, financeiros ou credenciais.
+- **Logs**: use `AppLogger`, nunca `Log`/`println`. Não registre dados pessoais, tokens ou senhas.
+- **Reflexão/serialização**: se uma classe precisar sobreviver ao R8, adicione uma regra **restrita** em
+  `rules.keep` com comentário explicando o motivo. Nunca mantenha pacotes inteiros.
+- **Novo sinal de risco**: adicione-o a `SecuritySignal` (com peso baixo se puder gerar falso positivo), implemente/estenda um
+  `SignalDetector` em `data/security`, registre-o em `AndroidDeviceIntegrityChecker.create` e cubra com teste.
+  Se usar `PackageManager` para outros apps, declare-os em `<queries>` no manifesto.
+- **Dependências novas** que usam reflexão: valide o build release (`./gradlew assembleRelease`) e navegue pelo app
+  no APK release antes de integrar.
+- Arquive o `app/build/outputs/mapping/release/mapping.txt` de cada release para desofuscar stack traces.
+
+### Assinatura esperada do APK
+
+A verificação fica desativada enquanto nenhum certificado for configurado (o build de release emite um aviso). Para ativá-la,
+informe o SHA-256 do certificado de assinatura (separe vários por vírgula, ex.: chave de upload e chave de assinatura do Play):
+
+```bash
+# Obter o SHA-256 de um keystore
+keytool -list -v -keystore release.jks -alias <alias> | grep SHA256
+# Ou de um APK já assinado
+apksigner verify --print-certs app-release.apk | grep SHA-256
+
+# Passar ao build (ou colocar em ~/.gradle/gradle.properties / variável FTRYBE_SIGNING_SHA256)
+./gradlew assembleRelease -Pftrybe.signing.sha256=AA:BB:...
+```
+
+> Apps distribuídos pela Play Store com Play App Signing são reassinados pelo Google: use o certificado de
+> assinatura do app exibido no Play Console. Builds de debug usam a chave de debug local; deixe o valor vazio nelas.
+
+### Verificar o hardening localmente
+
+```bash
+./gradlew test                      # inclui SecurityHardeningRulesTest
+./gradlew assembleRelease           # roda verifyReleaseObfuscation ao final
+```
