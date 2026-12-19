@@ -23,7 +23,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.domain.model.Category
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
-import br.com.ftrybe.ui.theme.FtrybekotlinTheme
+import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -79,19 +79,19 @@ private val previewCategories = listOf(
 @Preview(showBackground = true, name = "Explore - Loading")
 @Composable
 private fun ExploreScreenLoadingPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { ExploreScreen(ExploreUiState(LoadState.Loading), onEvent = {}) }
+    FTrybeTheme(dynamicColor = false) { ExploreScreen(ExploreUiState(LoadState.Loading), onEvent = {}) }
 }
 
 @Preview(showBackground = true, name = "Explore - Error")
 @Composable
 private fun ExploreScreenErrorPreview() {
-    FtrybekotlinTheme(dynamicColor = false) { ExploreScreen(ExploreUiState(LoadState.Error), onEvent = {}) }
+    FTrybeTheme(dynamicColor = false) { ExploreScreen(ExploreUiState(LoadState.Error), onEvent = {}) }
 }
 
 @Preview(showBackground = true, name = "Explore - Empty")
 @Composable
 private fun ExploreScreenEmptyPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
+    FTrybeTheme(dynamicColor = false) {
         ExploreScreen(ExploreUiState(LoadState.Success(emptyList())), onEvent = {})
     }
 }
@@ -99,7 +99,7 @@ private fun ExploreScreenEmptyPreview() {
 @Preview(showBackground = true, name = "Explore - Content")
 @Composable
 private fun ExploreScreenContentPreview() {
-    FtrybekotlinTheme(dynamicColor = false) {
+    FTrybeTheme(dynamicColor = false) {
         ExploreScreen(ExploreUiState(LoadState.Success(previewCategories)), onEvent = {})
     }
 }

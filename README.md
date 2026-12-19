@@ -98,9 +98,16 @@ Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `Welc
 3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen.
 4. `di`: registrar as dependências nos módulos.
 
+## Tema e navegação (Compose)
+
+- **Tema (`ui/theme`)**: `FTrybeTheme` em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
+- **Navegação (`presentation/navigation`)**: `FTrybeNavHost` com `Navigation Compose` e rotas tipadas `@Serializable` (`AppRoute.Home`, `AppRoute.Explore`, `AppRoute.Profile`).
+- **Activity única**: `MainActivity` (`launchMode="singleTop"`) hospeda `MainRoute`, que preserva o estado de cada aba (`saveState` / `restoreState`) e encaminha novos intents ao `NavHostController`.
+- **Deep links básicos**: `ftrybe://home`, `ftrybe://explore` e `ftrybe://profile` declarados no `AndroidManifest.xml` e no `FTrybeNavHost`.
+
 ## Telas principais (Compose)
 
-Navegação por `NavigationBar` em `presentation/main/MainScreen.kt`, com três telas:
+Navegação por `NavigationBar` em `presentation/main/MainScreen.kt` integrada ao `FTrybeNavHost`, com três telas:
 `home` (destaques), `explore` (categorias) e `profile` (perfil do usuário).
 
 - Cada tela tem `Route` (liga ao ViewModel via Koin) e `Screen` stateless (state hoisting: recebe `state` e `onEvent`).
