@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -26,6 +27,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.domain.model.UserProfile
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
+import br.com.ftrybe.presentation.components.TestTags
 import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -68,7 +70,8 @@ private fun ProfileContent(profile: UserProfile, modifier: Modifier = Modifier) 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp),
+            .padding(24.dp)
+            .testTag(TestTags.PROFILE_CONTENT),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -88,16 +91,22 @@ private fun ProfileContent(profile: UserProfile, modifier: Modifier = Modifier) 
                 )
             }
         }
-        Text(text = profile.name, style = MaterialTheme.typography.titleLarge)
+        Text(
+            text = profile.name,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.testTag(TestTags.PROFILE_NAME),
+        )
         Text(
             text = profile.email,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag(TestTags.PROFILE_EMAIL),
         )
         Text(
             text = profile.bio,
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center,
+            modifier = Modifier.testTag(TestTags.PROFILE_BIO),
         )
     }
 }

@@ -1,0 +1,54 @@
+package br.com.ftrybe.testing
+
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import br.com.ftrybe.di.appModules
+import br.com.ftrybe.di.domainModule
+import br.com.ftrybe.di.presentationModule
+import br.com.ftrybe.domain.repository.CategoryRepository
+import br.com.ftrybe.domain.repository.HighlightRepository
+import br.com.ftrybe.domain.repository.ProfileRepository
+import br.com.ftrybe.domain.security.DeviceIntegrityChecker
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+import org.koin.android.ext.koin.androidContext
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+
+/**
+ * Equivalente Koin do "Hilt testing": substitui as dependências de dados por fakes determinísticos
+ * (sem rede, Keystore ou DataStore) mantendo use cases e ViewModels reais.
+ *
+ * Reinicia o Koin antes de cada teste e restaura o grafo de produção ao final, evitando vazar estado
+ * entre testes (`FTrybeApplication` já inicia o Koin no processo de instrumentação).
+ */
+class KoinTestRule(val environment: TestEnvironment = TestEnvironment()) : TestWatcher() {
+
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    override fun starting(description: Description) {
+        stopKoin()
+        startKoin {
+            androidContext(context)
+            modules(
+                module {
+                    single<HighlightRepository> { environment.highlights }
+                    single<CategoryRepository> { environment.categories }
+                    single<ProfileRepository> { environment.profile }
+                    single<DeviceIntegrityChecker> { environment.integrity }
+                },
+                domainModule,
+                presentationModule,
+            )
+        }
+    }
+
+    override fun finished(description: Description) {
+        stopKoin()
+        startKoin {
+            androidContext(context)
+            modules(appModules)
+        }
+    }
+}

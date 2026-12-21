@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -24,6 +25,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.domain.model.Highlight
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
+import br.com.ftrybe.presentation.components.TestTags
 import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -57,7 +59,9 @@ fun HomeScreen(
             emptyMessage = stringResource(R.string.home_empty),
         ) { highlights ->
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .testTag(TestTags.HOME_LIST),
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -69,7 +73,7 @@ fun HomeScreen(
 
 @Composable
 private fun HighlightCard(highlight: Highlight, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(modifier = modifier.fillMaxWidth().testTag(TestTags.homeItem(highlight.id))) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),

@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +58,9 @@ fun <T> LoadStateContent(
 fun LoadingContent(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.state_loading)
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .testTag(TestTags.LOADING),
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator(
@@ -71,10 +74,10 @@ fun ErrorContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
     MessageContent(
         icon = Icons.Default.Warning,
         message = stringResource(R.string.state_error),
-        modifier = modifier,
+        modifier = modifier.testTag(TestTags.ERROR),
     ) {
         // Button já garante a área de toque mínima de 48dp.
-        Button(onClick = onRetry) {
+        Button(onClick = onRetry, modifier = Modifier.testTag(TestTags.RETRY_BUTTON)) {
             Text(stringResource(R.string.action_retry))
         }
     }
@@ -82,7 +85,11 @@ fun ErrorContent(onRetry: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 fun EmptyContent(message: String, modifier: Modifier = Modifier) {
-    MessageContent(icon = Icons.Default.Info, message = message, modifier = modifier)
+    MessageContent(
+        icon = Icons.Default.Info,
+        message = message,
+        modifier = modifier.testTag(TestTags.EMPTY),
+    )
 }
 
 @Composable
