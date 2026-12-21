@@ -1,16 +1,18 @@
 package br.com.ftrybe.presentation.components
 
+import br.com.ftrybe.core.designsystem.component.FTrybeTestTags
+
 /**
  * Identificadores estáveis (`Modifier.testTag`) dos elementos-chave da UI, usados pelos testes de
  * Compose (`androidTest`). Preferir tags a textos evita testes frágeis a mudanças de copy/idioma.
  * As tags nunca carregam dados do usuário.
  */
 object TestTags {
-    // Estados comuns (LoadStateContent)
-    const val LOADING = "state_loading"
-    const val ERROR = "state_error"
-    const val RETRY_BUTTON = "state_retry"
-    const val EMPTY = "state_empty"
+    // Estados comuns (componentes do design system usados por LoadStateContent)
+    const val LOADING = FTrybeTestTags.LOADING
+    const val ERROR = FTrybeTestTags.ERROR
+    const val RETRY_BUTTON = FTrybeTestTags.RETRY_BUTTON
+    const val EMPTY = FTrybeTestTags.EMPTY
 
     // Navegação principal
     const val NAV_HOME = "nav_home"
@@ -33,7 +35,7 @@ object TestTags {
 
     // Segurança
     const val SECURITY_WARNING = "security_warning"
-    const val SECURITY_WARNING_CONFIRM = "security_warning_confirm"
+    const val SECURITY_WARNING_CONFIRM = FTrybeTestTags.DIALOG_CONFIRM
 
     fun homeItem(id: String) = "$HOME_ITEM_PREFIX$id"
 

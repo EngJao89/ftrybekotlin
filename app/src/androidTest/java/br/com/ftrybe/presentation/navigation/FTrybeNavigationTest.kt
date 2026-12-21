@@ -11,8 +11,8 @@ import androidx.navigation.compose.ComposeNavigator
 import androidx.navigation.testing.TestNavHostController
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import br.com.ftrybe.R
+import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.presentation.main.MainRoute
-import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule

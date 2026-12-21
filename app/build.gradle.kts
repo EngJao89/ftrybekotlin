@@ -73,6 +73,7 @@ if (isReleaseBuildRequested && expectedSigningSha256.isEmpty()) {
 // que o Gradle reaproveite um resultado de teste antigo (UP-TO-DATE/cache) após alterá-los.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../core-designsystem/src/main").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("build.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
@@ -116,6 +117,9 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
 }
 
 dependencies {
+    // Design system (FTR-29): tokens, tema e componentes Compose reutilizáveis.
+    implementation(project(":core-designsystem"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material.icons.core)

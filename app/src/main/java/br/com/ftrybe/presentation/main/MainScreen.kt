@@ -3,7 +3,6 @@ package br.com.ftrybe.presentation.main
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
-import android.content.res.Configuration
 import androidx.activity.ComponentActivity
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
@@ -11,10 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -24,7 +19,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.util.Consumer
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -33,12 +27,16 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import br.com.ftrybe.R
+import br.com.ftrybe.core.designsystem.component.FTrybeNavigationBar
+import br.com.ftrybe.core.designsystem.component.FTrybeNavigationBarItem
+import br.com.ftrybe.core.designsystem.component.FTrybeScaffold
+import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
+import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.presentation.components.TestTags
 import br.com.ftrybe.presentation.navigation.AppRoute
 import br.com.ftrybe.presentation.navigation.FTrybeNavHost
 import br.com.ftrybe.presentation.navigation.navigateToTopLevel
 import br.com.ftrybe.presentation.security.SecureWindow
-import br.com.ftrybe.ui.theme.FTrybeTheme
 
 enum class MainDestination(
     val route: AppRoute,
@@ -90,18 +88,17 @@ fun MainScreen(
     modifier: Modifier = Modifier,
     content: @Composable (Modifier) -> Unit,
 ) {
-    Scaffold(
+    FTrybeScaffold(
         modifier = modifier,
         bottomBar = {
-            NavigationBar {
+            FTrybeNavigationBar {
                 MainDestination.entries.forEach { destination ->
-                    val label = stringResource(destination.labelRes)
-                    NavigationBarItem(
-                        modifier = Modifier.testTag(destination.testTag),
+                    FTrybeNavigationBarItem(
                         selected = destination == selected,
                         onClick = { onDestinationSelected(destination) },
-                        icon = { Icon(destination.icon, contentDescription = null) },
-                        label = { Text(label) },
+                        icon = destination.icon,
+                        label = stringResource(destination.labelRes),
+                        modifier = Modifier.testTag(destination.testTag),
                     )
                 }
             }
@@ -127,12 +124,7 @@ private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (
     else -> null
 }
 
-@Preview(showBackground = true, name = "Main - Light")
-@Preview(
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES,
-    name = "Main - Dark",
-)
+@FTrybePreviews
 @Composable
 private fun MainScreenPreview() {
     FTrybeTheme(dynamicColor = false) {

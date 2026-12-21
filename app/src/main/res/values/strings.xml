@@ -1,11 +1,6 @@
 <resources>
     <string name="app_name">ftrybe-kotlin</string>
 
-    <!-- Estados comuns -->
-    <string name="state_loading">Carregando</string>
-    <string name="state_error">Não foi possível carregar o conteúdo.</string>
-    <string name="action_retry">Tentar novamente</string>
-
     <!-- Navegação principal -->
     <string name="nav_home">Início</string>
     <string name="nav_explore">Explorar</string>

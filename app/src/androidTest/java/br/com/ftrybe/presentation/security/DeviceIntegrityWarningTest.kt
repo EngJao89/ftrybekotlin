@@ -5,8 +5,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.presentation.components.TestTags
-import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

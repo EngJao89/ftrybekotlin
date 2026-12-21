@@ -66,7 +66,14 @@ applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug).
 
 ## Arquitetura
 
-MVVM + Clean Architecture em um único módulo, separada por pacotes em `br.com.ftrybe`:
+MVVM + Clean Architecture no módulo `app`, separada por pacotes em `br.com.ftrybe`. A UI compartilhada
+(tema, tokens e componentes) fica no módulo `core-designsystem` (ver [Design system](#design-system)).
+
+| Módulo | Conteúdo |
+| --- | --- |
+| `:app` | Features (domain/data/presentation), DI, navegação e `MainActivity` |
+| `:core-designsystem` | `FTrybeTheme`, tokens e componentes Compose `FTrybe*` com previews |
+
 
 ```
 br.com.ftrybe
@@ -113,12 +120,13 @@ Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `Welc
 
 1. `domain`: modelo, interface do repositório e use case.
 2. `data`: DTO + mapper, data source e implementação do repositório.
-3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen.
+3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen
+   montada só com componentes do `core-designsystem` e `@FTrybePreviews` (loading, erro, vazio, conteúdo).
 4. `di`: registrar as dependências nos módulos.
 
 ## Tema e navegação (Compose)
 
-- **Tema (`ui/theme`)**: `FTrybeTheme` em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
+- **Tema**: `FTrybeTheme` (módulo `core-designsystem`) em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
 - **Navegação (`presentation/navigation`)**: `FTrybeNavHost` com `Navigation Compose` e rotas tipadas `@Serializable` (`AppRoute.Home`, `AppRoute.Explore`, `AppRoute.Profile`).
 - **Activity única**: `MainActivity` (`launchMode="singleTop"`) hospeda `MainRoute`, que preserva o estado de cada aba (`saveState` / `restoreState`) e encaminha novos intents ao `NavHostController`.
 - **Deep links básicos**: `ftrybe://home`, `ftrybe://explore` e `ftrybe://profile` declarados no `AndroidManifest.xml` e no `FTrybeNavHost`.
@@ -130,11 +138,25 @@ Navegação por `NavigationBar` em `presentation/main/MainScreen.kt` integrada a
 
 - Cada tela tem `Route` (liga ao ViewModel via Koin) e `Screen` stateless (state hoisting: recebe `state` e `onEvent`).
 - Estado de conteúdo modelado por `LoadState` (`Loading`, `Error`, `Success`); o estado vazio é derivado de `Success`
-  e os três são renderizados por `LoadStateContent` (`presentation/components`).
-- Cada `Screen` tem `@Preview` para loading, erro, vazio e conteúdo.
+  e os três são renderizados por `LoadStateContent` (`presentation/components`) com `FTrybeLoading`,
+  `FTrybeErrorState` e `FTrybeEmptyState`.
+- Cada `Screen` tem `@FTrybePreviews` para loading, erro, vazio e conteúdo.
 - Acessibilidade: textos de estado, `contentDescription` no avatar/loading, títulos marcados como `heading` e
   botões com área de toque mínima de 48dp. Strings em `res/values/strings.xml`.
 - Os dados vêm de data sources locais em memória até existir uma API real.
+
+## Design system
+
+Módulo `core-designsystem` (FTR-29): tokens (cores, tipografia, formas, espaçamento, tamanhos), `FTrybeTheme` e
+componentes reutilizáveis (`FTrybeButton`, `FTrybeTextField`, `FTrybeCard`, `FTrybeTopBar`, `FTrybeLoading`,
+`FTrybeErrorState`, `FTrybeEmptyState`, `FTrybeListItem`, `FTrybeAvatar`, `FTrybeNavigationBar`, `FTrybeScaffold`,
+`FTrybeAlertDialog`), todos com `@FTrybePreviews`. Uso, tokens e como criar componentes:
+[`core-designsystem/README.md`](core-designsystem/README.md).
+
+- As features usam **apenas** o design system: `DesignSystemUsageRulesTest` (app) proíbe Material 3 direto
+  (exceto `Text`/`SnackbarHostState`), `MaterialTheme`, cores e `dp` literais e `@Preview` cru.
+- `DesignSystemComponentRulesTest` (módulo) exige prefixo `FTrybe`, `modifier` e preview em todo componente público.
+- A regra `.cursor/rules/design-system.mdc` orienta novos desenvolvimentos nesse padrão.
 
 ## Segurança (hardening)
 
