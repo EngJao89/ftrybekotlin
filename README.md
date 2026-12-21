@@ -165,6 +165,24 @@ apksigner verify --print-certs app-release.apk | grep SHA-256
 > Apps distribuídos pela Play Store com Play App Signing são reassinados pelo Google: use o certificado de
 > assinatura do app exibido no Play Console. Builds de debug usam a chave de debug local; deixe o valor vazio nelas.
 
+## Criptografia de dados locais e em trânsito
+
+Implementado em FTR-42. Verificado por `DataProtectionRulesTest` (roda em `./gradlew test`).
+
+| Proteção | Onde | Como é mantida |
+| --- | --- | --- |
+| Dados locais criptografados (AES-256-GCM, chave no Android Keystore) | `domain/storage/SecureStorage` → `data/storage/DataStoreSecureStorage` (DataStore com `EncryptedSecureStoreSerializer`) + `data/security/crypto` | O arquivo `secure_store.enc` só contém payload cifrado; o teste proíbe `SharedPreferences`, `FileOutputStream` etc. fora do armazenamento seguro. Arquivo ilegível (chave perdida/adulterado) recomeça vazio |
+| TLS 1.2+ e sem texto claro | `res/xml/network_security_config.xml` (`cleartextTrafficPermitted="false"`, só CAs do sistema) + `SecureHttpClientFactory` (OkHttp restrito a TLS 1.3/1.2) | O teste proíbe `http://`, `OkHttpClient` criado fora da fábrica, `TrustManager`/`HostnameVerifier` customizados e cleartext na config |
+| Sem backup de dados sensíveis | `allowBackup="false"` + `backup_rules.xml` e `data_extraction_rules.xml` excluindo todos os domínios | O teste exige a exclusão de `root`, `file`, `database` e `sharedpref` e proíbe `<include>` |
+| Sem dados sensíveis em logs | `AppLogger` (desativado em release + removido pelo R8) | O teste proíbe interpolar token/senha/e-mail etc. em `AppLogger` |
+
+### Como usar
+
+- **Persistir algo sensível** (token, sessão, cache de dados pessoais): injete `SecureStorage` (`get`/`put`/`remove`/`clear`).
+- **Chamar APIs**: injete o `OkHttpClient` do Koin (criado por `SecureHttpClientFactory`) e use sempre `https://`.
+  Lembre-se de declarar a permissão `INTERNET` no manifesto quando a primeira chamada real for adicionada.
+- A chave do Keystore não é exportável nem faz backup; reinstalar o app ou restaurar em outro aparelho apaga os dados cifrados.
+
 ### Verificar o hardening localmente
 
 ```bash
