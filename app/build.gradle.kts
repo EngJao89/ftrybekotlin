@@ -132,6 +132,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
+    // Dados locais criptografados (DataStore + Keystore) e rede restrita a TLS 1.2+ (FTR-42)
+    implementation(libs.androidx.datastore)
+    implementation(libs.okhttp)
+
     // Injeção de dependência (Koin)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
