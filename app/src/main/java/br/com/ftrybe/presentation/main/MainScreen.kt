@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.util.Consumer
@@ -32,6 +33,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import br.com.ftrybe.R
+import br.com.ftrybe.presentation.components.TestTags
 import br.com.ftrybe.presentation.navigation.AppRoute
 import br.com.ftrybe.presentation.navigation.FTrybeNavHost
 import br.com.ftrybe.presentation.navigation.navigateToTopLevel
@@ -42,10 +44,11 @@ enum class MainDestination(
     val route: AppRoute,
     @param:StringRes val labelRes: Int,
     val icon: ImageVector,
+    val testTag: String,
 ) {
-    Home(AppRoute.Home, R.string.nav_home, Icons.Default.Home),
-    Explore(AppRoute.Explore, R.string.nav_explore, Icons.Default.Search),
-    Profile(AppRoute.Profile, R.string.nav_profile, Icons.Default.Person),
+    Home(AppRoute.Home, R.string.nav_home, Icons.Default.Home, TestTags.NAV_HOME),
+    Explore(AppRoute.Explore, R.string.nav_explore, Icons.Default.Search, TestTags.NAV_EXPLORE),
+    Profile(AppRoute.Profile, R.string.nav_profile, Icons.Default.Person, TestTags.NAV_PROFILE),
 }
 
 /** Casca de navegação principal ligada ao [NavHostController] e a novos deep links da Activity. */
@@ -94,6 +97,7 @@ fun MainScreen(
                 MainDestination.entries.forEach { destination ->
                     val label = stringResource(destination.labelRes)
                     NavigationBarItem(
+                        modifier = Modifier.testTag(destination.testTag),
                         selected = destination == selected,
                         onClick = { onDestinationSelected(destination) },
                         icon = { Icon(destination.icon, contentDescription = null) },

@@ -5,9 +5,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.ftrybe.R
+import br.com.ftrybe.presentation.components.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Aviso dispensável exibido quando os sinais de integridade somam risco alto. */
@@ -24,11 +27,15 @@ fun DeviceIntegrityWarningRoute(viewModel: SecurityViewModel = koinViewModel()) 
 fun DeviceIntegrityWarning(visible: Boolean, onDismiss: () -> Unit) {
     if (!visible) return
     AlertDialog(
+        modifier = Modifier.testTag(TestTags.SECURITY_WARNING),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.security_warning_title)) },
         text = { Text(stringResource(R.string.security_warning_message)) },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.security_warning_confirm)) }
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(TestTags.SECURITY_WARNING_CONFIRM),
+            ) { Text(stringResource(R.string.security_warning_confirm)) }
         },
     )
 }

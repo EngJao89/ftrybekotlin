@@ -31,9 +31,27 @@ Não há product flavors por enquanto; serão adicionados se necessário.
 ./gradlew assembleDebug        # gera o APK de debug
 ./gradlew installDebug         # instala em emulador/dispositivo conectado
 ./gradlew test                 # testes unitários
+./gradlew connectedDebugAndroidTest   # testes de UI (Compose) em emulador/dispositivo conectado
 ```
 
 Ou abra o projeto no Android Studio e execute a configuração `app`.
+
+## Testes de UI (Compose Testing)
+
+Os testes instrumentados ficam em `app/src/androidTest` e usam `ComposeTestRule` (`ui-test-junit4`):
+
+- **Telas isoladas** (`HomeScreenTest`, `ExploreScreenTest`, `ProfileScreenTest`, `DeviceIntegrityWarningTest`):
+  renderizam a tela sem estado com cada `LoadState` (loading, sucesso, vazio, erro + retry).
+- **Fluxos ponta a ponta** (`MainFlowTest`, `FTrybeNavigationTest`): navegação entre abas, listagem, erro com
+  nova tentativa e aviso de integridade, com ViewModels/use cases reais.
+- **Injeção de fakes**: o app usa Koin (não Hilt), então `KoinTestRule` reinicia o Koin com repositórios fake
+  (`testing/TestFakes.kt`), sem rede, Keystore ou DataStore. Os dados são sintéticos; nunca use dados reais.
+- **`testTag`s**: identificadores estáveis centralizados em `presentation/components/TestTags.kt`. Prefira-os
+  a textos para evitar testes frágeis; tags nunca carregam dados do usuário.
+- **CI**: o job `ui-tests` de `.github/workflows/android-ci.yml` roda `connectedDebugAndroidTest` em um
+  emulador (API 34, animações desativadas).
+
+O app ainda não tem tela de login; quando existir, cubra o fluxo em `MainFlowTest`.
 
 ## Fluxo de branches
 

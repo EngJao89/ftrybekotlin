@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -23,6 +24,7 @@ import br.com.ftrybe.R
 import br.com.ftrybe.domain.model.Category
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
+import br.com.ftrybe.presentation.components.TestTags
 import br.com.ftrybe.ui.theme.FTrybeTheme
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -55,9 +57,10 @@ fun ExploreScreen(
             isEmpty = { it.isEmpty() },
             emptyMessage = stringResource(R.string.explore_empty),
         ) { categories ->
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(modifier = Modifier.fillMaxSize().testTag(TestTags.EXPLORE_LIST)) {
                 items(categories, key = { it.id }) { category ->
                     ListItem(
+                        modifier = Modifier.testTag(TestTags.exploreItem(category.id)),
                         headlineContent = { Text(category.name) },
                         supportingContent = {
                             Text(pluralStringResource(R.plurals.explore_item_count, category.itemCount, category.itemCount))
