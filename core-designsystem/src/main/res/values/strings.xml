@@ -1,0 +1,9 @@
+<resources>
+    <!-- Textos padrão dos componentes do design system (sobrescrevíveis por parâmetro). -->
+    <string name="ds_loading">Carregando</string>
+    <string name="ds_error_message">Não foi possível carregar o conteúdo.</string>
+    <string name="ds_retry">Tentar novamente</string>
+    <string name="ds_navigate_back">Voltar</string>
+    <string name="ds_show_password">Mostrar senha</string>
+    <string name="ds_hide_password">Ocultar senha</string>
+</resources>

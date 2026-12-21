@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ftrybe-kotlin"
 include(":app")
+include(":core-designsystem")

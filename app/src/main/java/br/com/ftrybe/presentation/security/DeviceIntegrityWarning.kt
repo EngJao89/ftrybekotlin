@@ -1,8 +1,5 @@
 package br.com.ftrybe.presentation.security
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -10,6 +7,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import br.com.ftrybe.R
+import br.com.ftrybe.core.designsystem.component.FTrybeAlertDialog
+import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
+import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.presentation.components.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -26,16 +26,18 @@ fun DeviceIntegrityWarningRoute(viewModel: SecurityViewModel = koinViewModel()) 
 @Composable
 fun DeviceIntegrityWarning(visible: Boolean, onDismiss: () -> Unit) {
     if (!visible) return
-    AlertDialog(
+    FTrybeAlertDialog(
+        title = stringResource(R.string.security_warning_title),
+        message = stringResource(R.string.security_warning_message),
+        confirmLabel = stringResource(R.string.security_warning_confirm),
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
         modifier = Modifier.testTag(TestTags.SECURITY_WARNING),
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.security_warning_title)) },
-        text = { Text(stringResource(R.string.security_warning_message)) },
-        confirmButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag(TestTags.SECURITY_WARNING_CONFIRM),
-            ) { Text(stringResource(R.string.security_warning_confirm)) }
-        },
     )
+}
+
+@FTrybePreviews
+@Composable
+private fun DeviceIntegrityWarningPreview() {
+    FTrybeTheme(dynamicColor = false) { DeviceIntegrityWarning(visible = true, onDismiss = {}) }
 }
