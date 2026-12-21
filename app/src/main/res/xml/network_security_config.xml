@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Hardening (FTR-42): bloqueia tráfego em texto claro (HTTP) em todos os build types e confia apenas
+   nas CAs do sistema (sem CAs instaladas pelo usuário). Não adicione <domain-config> com
+   cleartextTrafficPermitted="true" nem <debug-overrides>; SecurityHardeningRulesTest/DataProtectionRulesTest
+   falham o build se isso acontecer. O piso de TLS 1.2+ é aplicado no cliente HTTP (SecureHttpClientFactory).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
