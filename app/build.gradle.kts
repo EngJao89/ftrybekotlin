@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.sentry.android.gradle)
 }
 
 /**
@@ -12,6 +13,16 @@ plugins {
 val expectedSigningSha256: String = (
     providers.gradleProperty("ftrybe.signing.sha256")
         .orElse(providers.environmentVariable("FTRYBE_SIGNING_SHA256"))
+        .orElse("")
+    ).get().trim()
+
+/**
+ * DSN do Sentry (FTR-47). Fornecido por `-Pftrybe.sentry.dsn=...`, `~/.gradle/gradle.properties` ou
+ * pela variável de ambiente `SENTRY_DSN`. Vazio = crash reporting desativado (ver README).
+ */
+val sentryDsn: String = (
+    providers.gradleProperty("ftrybe.sentry.dsn")
+        .orElse(providers.environmentVariable("SENTRY_DSN"))
         .orElse("")
     ).get().trim()
 
@@ -31,6 +42,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "EXPECTED_SIGNING_SHA256", "\"$expectedSigningSha256\"")
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
     }
 
     buildTypes {
@@ -57,6 +69,22 @@ android {
         buildConfig = true
         compose = true
     }
+}
+
+// Crash reporting (FTR-47): o plugin só envia o mapping do R8 ao Sentry quando há SENTRY_AUTH_TOKEN
+// (nunca versionar o token). A instrumentação automática e a instalação do SDK ficam desligadas: o
+// SDK é declarado em `dependencies` e a inicialização é manual (SentryCrashReporter).
+val sentryAuthToken: String? = providers.environmentVariable("SENTRY_AUTH_TOKEN").orNull
+sentry {
+    org.set("grave-solutions")
+    projectName.set("ftrybe-android")
+    authToken.set(sentryAuthToken)
+    includeProguardMapping.set(true)
+    autoUploadProguardMapping.set(!sentryAuthToken.isNullOrBlank())
+    includeSourceContext.set(false)
+    autoInstallation.enabled.set(false)
+    tracingInstrumentation.enabled.set(false)
+    telemetry.set(false)
 }
 
 val isReleaseBuildRequested = gradle.startParameter.taskNames.any {
@@ -146,6 +174,9 @@ dependencies {
     implementation(libs.koin.android)
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
+
+    // Crash reporting e logs estruturados (FTR-47)
+    implementation(libs.sentry.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

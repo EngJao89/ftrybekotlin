@@ -229,3 +229,35 @@ Implementado em FTR-42. Verificado por `DataProtectionRulesTest` (roda em `./gra
 ./gradlew test                      # inclui SecurityHardeningRulesTest
 ./gradlew assembleRelease           # roda verifyReleaseObfuscation ao final
 ```
+
+## Crash reporting e logs estruturados (Sentry)
+
+Implementado em FTR-47. Captura crashes/ANRs e logs estruturados para diagnosticar problemas em produção.
+Guardrails em `ObservabilityRulesTest` e `core/logging/*Test` (rodam em `./gradlew test`).
+
+| Item | Onde | Observações |
+| --- | --- | --- |
+| SDK Sentry Android | `SentryCrashReporter` (`core/logging`), iniciado em `FTrybeApplication` | Inicialização manual (`io.sentry.auto-init=false`); inativo sem DSN. Ambientes `debug`/`production`; `release` = `applicationId@versionName+versionCode` |
+| Wrapper de log | `AppLogger` + `RemoteLogSink` (`SentryLogSink`) | `i`/`w`/`e` viram logs estruturados e breadcrumbs; `e` com `throwable` também vira issue; `d` nunca sai do aparelho |
+| Filtro de dados pessoais | `LogSanitizer` + `SentryEventScrubber` | Mascara e-mail, CPF, cartão, JWT/Bearer e `token=`/`senha=`…; atributos com chave sensível (`email`, `token`, `cpf`…) são totalmente ocultados. Aplicado em eventos, breadcrumbs e logs. Sem usuário, screenshot, view hierarchy ou Session Replay |
+| Desofuscação (R8) | Plugin `io.sentry.android.gradle` | Envia o `mapping.txt` no build release quando `SENTRY_AUTH_TOKEN` existe; sem token, o upload é pulado |
+
+### Configuração
+
+| Variável / propriedade | Para quê |
+| --- | --- |
+| `SENTRY_DSN` ou `-Pftrybe.sentry.dsn=...` | DSN do projeto `grave-solutions/ftrybe-android` (vai ao `BuildConfig.SENTRY_DSN`). Vazio = Sentry desativado |
+| `SENTRY_AUTH_TOKEN` | Token (escopo `project:releases`/`org:read`) para enviar o mapping do R8. **Nunca versionar** |
+
+```bash
+SENTRY_DSN=... SENTRY_AUTH_TOKEN=... ./gradlew assembleRelease   # CI de release
+```
+
+### Como usar
+
+- Registre sempre com `AppLogger`, passando contexto em `attributes`:
+  `AppLogger.e(TAG, "Falha ao carregar perfil", error, mapOf("feature" to "profile"))`.
+- Nunca registre dados pessoais, tokens ou credenciais: o `LogSanitizer` é a última barreira, não a primeira.
+- Não use o SDK do Sentry fora de `core/logging` (o teste falha) nem na camada `domain`.
+- Traces: 100% em debug e 10% em release (`SentryCrashReporter`). Sem Session Replay (telas com `FLAG_SECURE`).
+- Em produção, ative "Prevent Storing of IP Addresses" no projeto Sentry para não guardar a geolocalização por IP.
