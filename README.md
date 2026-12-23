@@ -338,3 +338,67 @@ SENTRY_DSN=... SENTRY_AUTH_TOKEN=... ./gradlew assembleRelease   # CI de release
 - Não use o SDK do Sentry fora de `core/logging` (o teste falha) nem na camada `domain`.
 - Traces: 100% em debug e 10% em release (`SentryCrashReporter`). Sem Session Replay (telas com `FLAG_SECURE`).
 - Em produção, ative "Prevent Storing of IP Addresses" no projeto Sentry para não guardar a geolocalização por IP.
+
+## Antifraude: sinais de dispositivo e comportamento
+
+Implementado em FTR-46. O app **coleta e assina** sinais e os envia nas requisições sensíveis; o motor antifraude do
+backend **decide**. O cliente nunca bloqueia nem altera o resultado de uma chamada com base nos sinais.
+Guardrails em `AntifraudRulesTest` e nos testes de `domain/antifraud`, `data/antifraud` e `presentation/antifraud`.
+
+| Sinal | Origem | Consentimento? |
+| --- | --- | --- |
+| Integridade: risco agregado e sinais (root, debug, emulador, assinatura) + `rooted` | `EvaluateDeviceIntegrityUseCase` (FTR-45) | Não (estado do app, não identifica ninguém) |
+| Velocidade de ações: nº de ações sensíveis na janela de 60 s e tempo desde a anterior | `ActionVelocityTracker` (em memória) | Não |
+| ID do dispositivo | UUID aleatório do app em `SecureStorage` (`SecureStorageDeviceIdProvider`); **não** usa `ANDROID_ID`/IMEI/serial | Sim |
+| VPN ativa | `AndroidNetworkSignalSource` (`TRANSPORT_VPN`) | Sim |
+| Localização aproximada | `AndroidLocationSource`: última posição conhecida, arredondada a ~11 km, sem pedir atualizações | Sim (+ permissão `ACCESS_COARSE_LOCATION`) |
+
+### Como os sinais chegam ao servidor
+
+1. Marque a requisição como sensível: `Request.Builder().url(...).sensitiveAction(SensitiveAction.LOGIN)`
+   (`LOGIN`, `SIGN_UP`, `PASSWORD_RESET`, `PROFILE_UPDATE`, `PAYMENT`; adicione outras em `SensitiveAction`).
+2. O `AntifraudInterceptor` (registrado no único `OkHttpClient` do app) coleta os sinais
+   (`CollectAntifraudSignalsUseCase`), monta o payload JSON e o assina com **ECDSA P-256/SHA-256**, usando uma chave
+   privada não exportável no Android Keystore (`KeystoreSigningKeyProvider`). Requisições não marcadas passam intactas.
+3. Cabeçalhos enviados (`AntifraudHeaders`):
+
+| Cabeçalho | Conteúdo |
+| --- | --- |
+| `X-FTrybe-Signals` | Payload JSON UTF-8 em base64url sem padding |
+| `X-FTrybe-Signature` | Assinatura ECDSA (DER) dos **bytes decodificados** do payload, em base64url |
+| `X-FTrybe-Key-Id` | 16 primeiros hex do SHA-256 da chave pública (X.509) |
+
+Payload (`version` 1): `action`, `timestampMillis`, `nonce`, `request` (`method`, `host`, `path`, `bodySha256`),
+`consent`, `device` (`id`, `rooted`, `integrityRisk`, `integritySignals`, `vpn`), `location` (`latitude`,
+`longitude`) e `behavior` (`actionsInWindow`, `windowSeconds`, `millisSincePreviousAction`). Campos sem consentimento
+ou indisponíveis vão como `null`.
+
+### Contrato com o backend (integração com o motor antifraude)
+
+O servidor deve: localizar a chave pública pelo `Key-Id` (registrada previamente; o app a expõe em
+`PayloadSigner.publicKey()`, e o registro automático/atestação da chave fica para quando houver API), verificar a assinatura, conferir `request` com a
+requisição recebida (impede reaproveitar sinais em outra chamada), rejeitar `timestampMillis` fora de uma tolerância
+curta e `nonce` repetido (anti-replay) e então decidir (permitir, desafiar ou negar). **Ausência de cabeçalhos ou
+assinatura inválida deve ser tratada como risco**: o app falha aberto (se coletar/assinar falhar, a requisição segue
+sem os cabeçalhos) para nunca bloquear o usuário por defeito do cliente. Cabeçalhos `X-FTrybe-*` vindos de fora do
+interceptor são sempre descartados.
+
+### LGPD: consentimento e minimização
+
+- Na primeira abertura o app pergunta (`AntifraudConsentRoute`, finalidade: prevenção a fraudes). A decisão é guardada
+  criptografada (`SecureStorageAntifraudConsentRepository`) e pode ser mudada a qualquer momento no **Perfil**
+  (`AntifraudConsentSetting`). Ao aceitar, o app também pede a permissão de localização aproximada (opcional).
+- **Sem consentimento** (ou indecisão) ID do aparelho, VPN e localização nem chegam a ser consultados
+  (`CollectAntifraudSignalsUseCase`); seguem só integridade e ritmo de ações.
+- **Revogar** apaga o ID do aparelho (`SetAntifraudConsentUseCase`); um novo consentimento gera outro ID.
+- Só localização aproximada (nunca `ACCESS_FINE_LOCATION` nem em segundo plano) e nada de identificadores de hardware:
+  o `AntifraudRulesTest` falha se isso mudar. Sinais não são registrados em logs.
+
+### Como usar / evoluir
+
+- **Nova chamada sensível**: use `sensitiveAction(...)` no request; não monte cabeçalhos antifraude à mão.
+- **Novo sinal**: acrescente-o a `AntifraudSignals` (domain), colete-o em `CollectAntifraudSignalsUseCase` (com
+  consentimento se identificar a pessoa/aparelho), serialize-o em `AntifraudEnvelope.kt` (incremente `version` se mudar
+  o contrato) e cubra com testes. Sinais de integridade continuam em `SecuritySignal` (ver "Segurança").
+- Ainda não há API real nem `INTERNET` no manifesto: a permissão e o `sensitiveAction` entram junto com a primeira
+  chamada de login/pagamento. Ao ter backend, registre a chave pública do app e valide o contrato acima.

@@ -5,6 +5,8 @@ import androidx.test.core.app.ApplicationProvider
 import br.com.ftrybe.di.appModules
 import br.com.ftrybe.di.domainModule
 import br.com.ftrybe.di.presentationModule
+import br.com.ftrybe.domain.antifraud.AntifraudConsentRepository
+import br.com.ftrybe.domain.antifraud.DeviceIdProvider
 import br.com.ftrybe.domain.repository.CategoryRepository
 import br.com.ftrybe.domain.repository.HighlightRepository
 import br.com.ftrybe.domain.repository.ProfileRepository
@@ -37,6 +39,8 @@ class KoinTestRule(val environment: TestEnvironment = TestEnvironment()) : TestW
                     single<CategoryRepository> { environment.categories }
                     single<ProfileRepository> { environment.profile }
                     single<DeviceIntegrityChecker> { environment.integrity }
+                    single<AntifraudConsentRepository> { environment.consent }
+                    single<DeviceIdProvider> { environment.deviceIds }
                 },
                 domainModule,
                 presentationModule,

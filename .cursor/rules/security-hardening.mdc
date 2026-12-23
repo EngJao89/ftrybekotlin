@@ -17,6 +17,9 @@ Este projeto mantém proteções de segurança verificadas por testes. Ao desenv
 - **Novas rotas** (`AppRoute`): declarar `requiresSecureScreen` (true para dados sensíveis) e incluir em `AppRoute.all`.
 - **Detecção de integridade**: novos sinais em `SecuritySignal` (com peso) + `SignalDetector` registrado em
   `AndroidDeviceIntegrityChecker.create`. Sinais nunca são decisão única; só o risco agregado (`HIGH`) gera aviso.
+- **Antifraude (FTR-46)**: chamadas críticas usam `Request.Builder.sensitiveAction(...)`; os sinais são assinados pelo
+  `AntifraudInterceptor` e a decisão é do servidor. ID do aparelho, VPN e localização só com consentimento; sem
+  `ANDROID_ID`/IMEI e só `ACCESS_COARSE_LOCATION` (`AntifraudRulesTest`). Veja a seção "Antifraude" do README.
 - A camada `domain` continua sem dependências de Android.
 - Antes de concluir mudanças relevantes, rode `./gradlew test assembleRelease`. Se
   `SecurityHardeningRulesTest` ou `verifyReleaseObfuscation` falhar, corrija o código — não enfraqueça o teste.

@@ -11,6 +11,11 @@
         <package android:name="com.thirdparty.superuser" />
     </queries>
 
+    <!-- Antifraude (FTR-46): VPN pela rede ativa (permissão normal) e localização APROXIMADA, opcional e só
+         usada com consentimento. Nunca declare ACCESS_FINE_LOCATION (minimização, LGPD). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+
     <application
         android:name=".FTrybeApplication"
         android:allowBackup="false"
