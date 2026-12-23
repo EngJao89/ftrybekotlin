@@ -7,8 +7,14 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
-        mavenCentral()
+        // Espelho do Maven Central no Google Cloud antes do Maven Central oficial: evita falhas por
+        // rate limit (403/429) nos IPs compartilhados dos runners do GitHub Actions, mantendo o
+        // Maven Central por último apenas como fallback para artefatos recém-publicados.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         gradlePluginPortal()
+        mavenCentral {
+            allowInsecureContinueWhenDisabled.set(true)
+        }
     }
 }
 plugins {
@@ -18,7 +24,10 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
-        mavenCentral()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
+        mavenCentral {
+            allowInsecureContinueWhenDisabled.set(true)
+        }
     }
 }
 
