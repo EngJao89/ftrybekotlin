@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -19,6 +18,7 @@ import br.com.ftrybe.core.designsystem.component.FTrybeScaffold
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.domain.model.WelcomeMessage
+import br.com.ftrybe.presentation.components.ObserveEffects
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -29,12 +29,10 @@ fun WelcomeRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    LaunchedEffect(viewModel) {
-        viewModel.effects.collect { effect ->
-            when (effect) {
-                WelcomeUiEffect.ShowLoadError ->
-                    snackbarHostState.showSnackbar("Não foi possível carregar.")
-            }
+    ObserveEffects(viewModel.effects) { effect ->
+        when (effect) {
+            WelcomeUiEffect.ShowLoadError ->
+                snackbarHostState.showSnackbar("Não foi possível carregar.")
         }
     }
 

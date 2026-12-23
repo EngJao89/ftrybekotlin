@@ -168,6 +168,21 @@ br.com.ftrybe
 `Screen` → `onEvent(UiEvent)` → `ViewModel` → `UseCase` → `Repository` (interface) → `RepositoryImpl` → `DataSource`.
 O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (eventos únicos, como snackbar).
 
+### Estado e eventos de UI (StateFlow / Channel)
+
+- **Estado**: `uiState` é sempre um `StateFlow` somente leitura (o `MutableStateFlow` é privado no
+  `BaseViewModel`); mude-o só com `setState { copy(...) }`. O estado vive no ViewModel e sobrevive à rotação.
+  Na UI, colete com `collectAsStateWithLifecycle()`.
+- **Efeitos de única execução** (snackbar, navegação): `sendEffect(...)` grava num `Channel` bufferizado
+  exposto como `Flow`. Ao contrário de um `SharedFlow` sem replay, o efeito emitido sem coletor (ex.: durante
+  a recriação da Activity na rotação) fica guardado e é entregue **uma única vez** ao próximo coletor.
+  Na UI, colete com `ObserveEffects(viewModel.effects) { ... }` (`presentation/components`), que só coleta
+  com a tela `STARTED`. Não use `LaunchedEffect { effects.collect }` direto.
+- **Estado derivado de fluxos frios**: sobrescreva `uiState` com `flow.stateInWhileSubscribed(initial)`, que
+  usa `stateIn(viewModelScope, WhileSubscribed(5000), initial)`: o upstream sobrevive à rotação (5s) e para
+  quando o app fica em segundo plano. Exemplo: `SecurityViewModel`.
+- Testes com Turbine: `BaseViewModelTest` (contrato) e `SecurityViewModelTest` (`stateIn`).
+
 ### Injeção de dependência
 
 Koin (sem geração de código), módulos em `di/AppModules.kt`: `coreModule`, `dataModule`,
