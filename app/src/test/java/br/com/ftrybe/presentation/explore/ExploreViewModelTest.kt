@@ -1,58 +1,70 @@
 package br.com.ftrybe.presentation.explore
 
-import br.com.ftrybe.domain.model.Category
-import br.com.ftrybe.domain.repository.CategoryRepository
+import app.cash.turbine.test
 import br.com.ftrybe.domain.usecase.GetCategoriesUseCase
 import br.com.ftrybe.presentation.base.LoadState
-import kotlinx.coroutines.Dispatchers
+import br.com.ftrybe.testing.FakeCategoryRepository
+import br.com.ftrybe.testing.MainDispatcherRule
+import br.com.ftrybe.testing.TestData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreViewModelTest {
 
-    private val data = listOf(Category("1", "Novidades", 3))
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val repository = FakeCategoryRepository()
 
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private class FakeRepository(var result: Result<List<Category>>) : CategoryRepository {
-        override suspend fun getCategories() = result
-    }
-
-    private fun viewModel(repository: CategoryRepository) = ExploreViewModel(GetCategoriesUseCase(repository))
+    private fun viewModel() = ExploreViewModel(GetCategoriesUseCase(repository))
 
     @Test
-    fun `loads content on init`() {
-        val vm = viewModel(FakeRepository(Result.success(data)))
-
-        assertEquals(ExploreUiState(LoadState.Success(data)), vm.uiState.value)
+    fun `shows loading and then the categories on init`() = runTest {
+        viewModel().uiState.test {
+            assertEquals(ExploreUiState(LoadState.Loading), awaitItem())
+            assertEquals(ExploreUiState(LoadState.Success(TestData.categories)), awaitItem())
+        }
+        assertEquals(1, repository.calls)
     }
 
     @Test
-    fun `emits error state on failure`() {
-        val vm = viewModel(FakeRepository(Result.failure(IllegalStateException("boom"))))
+    fun `an empty list is a success`() = runTest {
+        repository.result = Result.success(emptyList())
 
-        assertEquals(ExploreUiState(LoadState.Error), vm.uiState.value)
+        viewModel().uiState.test {
+            assertEquals(ExploreUiState(LoadState.Loading), awaitItem())
+            assertEquals(ExploreUiState(LoadState.Success(emptyList())), awaitItem())
+        }
     }
 
     @Test
-    fun `retry recovers after failure`() {
-        val repository = FakeRepository(Result.failure(IllegalStateException("boom")))
-        val vm = viewModel(repository)
+    fun `shows error when loading fails`() = runTest {
+        repository.result = TestData.failure()
 
-        repository.result = Result.success(data)
-        vm.onEvent(ExploreUiEvent.Retry)
+        viewModel().uiState.test {
+            assertEquals(ExploreUiState(LoadState.Loading), awaitItem())
+            assertEquals(ExploreUiState(LoadState.Error), awaitItem())
+        }
+    }
 
-        assertEquals(ExploreUiState(LoadState.Success(data)), vm.uiState.value)
+    @Test
+    fun `retry goes through loading and recovers after a failure`() = runTest {
+        repository.result = TestData.failure()
+        val vm = viewModel()
+        advanceUntilIdle()
+        repository.result = Result.success(TestData.categories)
+
+        vm.uiState.test {
+            assertEquals(ExploreUiState(LoadState.Error), awaitItem())
+            vm.onEvent(ExploreUiEvent.Retry)
+            assertEquals(ExploreUiState(LoadState.Loading), awaitItem())
+            assertEquals(ExploreUiState(LoadState.Success(TestData.categories)), awaitItem())
+        }
+        assertEquals(2, repository.calls)
     }
 }

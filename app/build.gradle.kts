@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.sentry.android.gradle)
     alias(libs.plugins.ktlint.gradle)
+    alias(libs.plugins.kover)
 }
 
 /**
@@ -153,6 +154,30 @@ tasks.withType<Test>().configureEach {
 }
 
 /**
+ * Cobertura dos testes unitários (FTR-34). O piso de 70% vale para as camadas `domain` e `presentation`;
+ * composables (telas, previews) ficam de fora porque são cobertos pelos testes de UI em `androidTest`.
+ * Relatório: `./gradlew koverHtmlReportDebug`; verificação: `./gradlew koverVerifyDebug` (roda no CI).
+ */
+kover {
+    reports {
+        filters {
+            includes {
+                packages("br.com.ftrybe.domain", "br.com.ftrybe.presentation")
+            }
+            excludes {
+                annotatedBy("androidx.compose.runtime.Composable")
+                classes("*ComposableSingletons*")
+            }
+        }
+        verify {
+            rule("Cobertura mínima de domain e presentation") {
+                minBound(70)
+            }
+        }
+    }
+}
+
+/**
  * Garante que o build release foi realmente ofuscado: o código do app (`br.com.ftrybe`) precisa
  * aparecer renomeado no `mapping.txt` do R8. Roda automaticamente após `assembleRelease`.
  */
@@ -227,6 +252,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.navigation.testing)

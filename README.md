@@ -31,12 +31,30 @@ Não há product flavors por enquanto; serão adicionados se necessário.
 ./gradlew assembleDebug        # gera o APK de debug
 ./gradlew installDebug         # instala em emulador/dispositivo conectado
 ./gradlew test                 # testes unitários
+./gradlew koverHtmlReportDebug # relatório de cobertura (app/build/reports/kover/htmlDebug); `koverVerifyDebug` aplica o mínimo
 ./gradlew connectedDebugAndroidTest   # testes de UI (Compose) em emulador/dispositivo conectado
 ./gradlew ktlintCheck          # estilo de código (ktlint); `ktlintFormat` corrige automaticamente
 ./gradlew lint                 # Android Lint
 ```
 
 Ou abra o projeto no Android Studio e execute a configuração `app`.
+
+## Testes unitários (ViewModels e UseCases)
+
+Ficam em `app/src/test` e rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Turbine e `kotlinx-coroutines-test`.
+
+- **UseCases** (`domain/usecase/*Test`, `domain/security/EvaluateDeviceIntegrityUseCaseTest`): repositórios
+  mockados com MockK (`coEvery`/`coVerify`), cobrindo sucesso, erro e casos de borda (lista vazia, sem cache,
+  cancelamento).
+- **ViewModels** (`presentation/*/*ViewModelTest`): use cases reais sobre fakes de repositório
+  (`testing/Fakes.kt`, dados sintéticos em `TestData`). Estados e efeitos são observados com Turbine
+  (`uiState.test { awaitItem() }`, `effects.test { ... }`), incluindo os intermediários (`Loading`).
+- **`MainDispatcherRule`** (`testing/MainDispatcherRule.kt`): troca `Dispatchers.Main` por um
+  `StandardTestDispatcher`. Use com `@get:Rule` em todo teste de ViewModel; dentro de `runTest`, avance as
+  corrotinas com `advanceUntilIdle()` ou suspendendo em `awaitItem()`.
+- **Cobertura** (Kover): mínimo de 70% de linhas em `domain` e `presentation`, verificado por
+  `koverVerifyDebug` no CI. Composables ficam de fora (são cobertos pelos testes de UI). Ao criar um
+  ViewModel ou UseCase, crie o teste correspondente seguindo os existentes.
 
 ## Testes de UI (Compose Testing)
 

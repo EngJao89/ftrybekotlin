@@ -1,7 +1,7 @@
 name: Android CI
 
-# Pipeline de PR (FTR-36): ktlint, Android Lint, testes unitários (inclui SecurityHardeningRulesTest)
-# e release ofuscado (verifyReleaseObfuscation). Para que "PR só faça merge com pipeline verde",
+# Pipeline de PR (FTR-36): ktlint, Android Lint, testes unitários (inclui SecurityHardeningRulesTest),
+# cobertura (Kover) e release ofuscado (verifyReleaseObfuscation). Para que "PR só faça merge com pipeline verde",
 # marque o check `build` como obrigatório na branch protection de main e develop (ver README).
 
 on:
@@ -35,9 +35,10 @@ jobs:
         run: ./gradlew ktlintCheck --stacktrace
       - name: Android Lint
         run: ./gradlew lint --stacktrace
-      # Testes unitários (inclui SecurityHardeningRulesTest) + release ofuscado (verifyReleaseObfuscation).
-      - name: Test and assemble release
-        run: ./gradlew test assembleRelease --stacktrace
+      # Testes unitários (inclui SecurityHardeningRulesTest), cobertura mínima de 70% em domain e
+      # presentation (Kover, FTR-34) e release ofuscado (verifyReleaseObfuscation).
+      - name: Test, coverage and assemble release
+        run: ./gradlew test koverVerifyDebug koverHtmlReportDebug koverXmlReportDebug assembleRelease --stacktrace
         env:
           FTRYBE_SIGNING_SHA256: ${{ vars.FTRYBE_SIGNING_SHA256 }}
       - name: Archive reports
@@ -49,6 +50,7 @@ jobs:
             app/build/reports/lint-results-*.html
             app/build/reports/tests/
             app/build/reports/ktlint/
+            app/build/reports/kover/
           if-no-files-found: ignore
       - name: Archive R8 mapping
         uses: actions/upload-artifact@v4

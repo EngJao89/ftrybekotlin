@@ -1,58 +1,74 @@
 package br.com.ftrybe.presentation.profile
 
-import br.com.ftrybe.domain.model.UserProfile
-import br.com.ftrybe.domain.repository.ProfileRepository
+import app.cash.turbine.test
 import br.com.ftrybe.domain.usecase.GetProfileUseCase
 import br.com.ftrybe.presentation.base.LoadState
-import kotlinx.coroutines.Dispatchers
+import br.com.ftrybe.testing.FakeProfileRepository
+import br.com.ftrybe.testing.MainDispatcherRule
+import br.com.ftrybe.testing.TestData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
 
-    private val data = UserProfile("Ana", "ana@ftrybe.com.br", "Bio")
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val repository = FakeProfileRepository()
 
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private class FakeRepository(var result: Result<UserProfile>) : ProfileRepository {
-        override suspend fun getProfile() = result
-    }
-
-    private fun viewModel(repository: ProfileRepository) = ProfileViewModel(GetProfileUseCase(repository))
+    private fun viewModel() = ProfileViewModel(GetProfileUseCase(repository))
 
     @Test
-    fun `loads content on init`() {
-        val vm = viewModel(FakeRepository(Result.success(data)))
-
-        assertEquals(ProfileUiState(LoadState.Success(data)), vm.uiState.value)
+    fun `shows loading and then the profile on init`() = runTest {
+        viewModel().uiState.test {
+            assertEquals(ProfileUiState(LoadState.Loading), awaitItem())
+            assertEquals(ProfileUiState(LoadState.Success(TestData.profile)), awaitItem())
+        }
+        assertEquals(1, repository.calls)
     }
 
     @Test
-    fun `emits error state on failure`() {
-        val vm = viewModel(FakeRepository(Result.failure(IllegalStateException("boom"))))
+    fun `shows error when loading fails`() = runTest {
+        repository.result = TestData.failure()
 
-        assertEquals(ProfileUiState(LoadState.Error), vm.uiState.value)
+        viewModel().uiState.test {
+            assertEquals(ProfileUiState(LoadState.Loading), awaitItem())
+            assertEquals(ProfileUiState(LoadState.Error), awaitItem())
+        }
     }
 
     @Test
-    fun `retry recovers after failure`() {
-        val repository = FakeRepository(Result.failure(IllegalStateException("boom")))
-        val vm = viewModel(repository)
+    fun `retry goes through loading and recovers after a failure`() = runTest {
+        repository.result = TestData.failure()
+        val vm = viewModel()
+        advanceUntilIdle()
+        repository.result = Result.success(TestData.profile)
 
-        repository.result = Result.success(data)
+        vm.uiState.test {
+            assertEquals(ProfileUiState(LoadState.Error), awaitItem())
+            vm.onEvent(ProfileUiEvent.Retry)
+            assertEquals(ProfileUiState(LoadState.Loading), awaitItem())
+            assertEquals(ProfileUiState(LoadState.Success(TestData.profile)), awaitItem())
+        }
+        assertEquals(2, repository.calls)
+    }
+
+    @Test
+    fun `retry after a success reloads the profile`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
+        val updated = TestData.profile.copy(bio = "Bio atualizada")
+        repository.result = Result.success(updated)
+
         vm.onEvent(ProfileUiEvent.Retry)
+        advanceUntilIdle()
 
-        assertEquals(ProfileUiState(LoadState.Success(data)), vm.uiState.value)
+        assertEquals(ProfileUiState(LoadState.Success(updated)), vm.uiState.value)
+        assertEquals(2, repository.calls)
     }
 }
