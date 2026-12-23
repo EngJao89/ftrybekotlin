@@ -6,9 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.presentation.main.MainRoute
 import br.com.ftrybe.presentation.security.DeviceIntegrityWarningRoute
-import br.com.ftrybe.ui.theme.FTrybeTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

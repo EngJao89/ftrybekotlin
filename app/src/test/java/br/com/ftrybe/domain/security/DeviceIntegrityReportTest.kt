@@ -1,7 +1,7 @@
 package br.com.ftrybe.domain.security
 
-import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -42,10 +42,11 @@ class DeviceIntegrityReportTest {
     }
 
     @Test
-    fun `use case falls back to a clean report when detection fails`() = runTest {
-        val failing = object : DeviceIntegrityChecker {
-            override suspend fun check(): DeviceIntegrityReport = error("boom")
-        }
-        assertEquals(DeviceIntegrityReport.Clean, EvaluateDeviceIntegrityUseCase(failing)())
+    fun `score sums the weights and contains checks membership`() {
+        val report = DeviceIntegrityReport(setOf(SecuritySignal.EMULATOR, SecuritySignal.ROOT_TEST_KEYS))
+
+        assertEquals(2, report.score)
+        assertTrue(SecuritySignal.EMULATOR in report)
+        assertFalse(SecuritySignal.SIGNATURE_MISMATCH in report)
     }
 }

@@ -1,0 +1,130 @@
+name: Release (internal distribution)
+
+# Uma tag `vMAJOR.MINOR.PATCH[-sufixo]` gera um build assinado e o distribui para teste interno (FTR-36).
+# Configuração necessária (Settings > Secrets and variables > Actions): ver README, seção "Pipeline CI/CD".
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      # Valores consumidos por app/build.gradle.kts (assinatura e versionamento).
+      FTRYBE_KEYSTORE_PATH: ${{ github.workspace }}/release.jks
+      FTRYBE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      FTRYBE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      FTRYBE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Derive version from tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Tag inválida: '$TAG' (esperado vMAJOR.MINOR.PATCH ou vMAJOR.MINOR.PATCH-sufixo)."
+            exit 1
+          fi
+          major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}; patch=${BASH_REMATCH[3]}
+          if (( minor > 99 || patch > 99 )); then
+            echo "MINOR e PATCH devem ser <= 99 (versionCode = MAJOR*10000 + MINOR*100 + PATCH)."
+            exit 1
+          fi
+          code=$(( major * 10000 + minor * 100 + patch ))
+          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Versão: ${TAG#v} (versionCode $code)"
+
+      - name: Decode signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "Secret ANDROID_KEYSTORE_BASE64 não configurado."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$FTRYBE_KEYSTORE_PATH"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Signing certificate SHA-256
+        run: |
+          sha=$(keytool -list -v -keystore "$FTRYBE_KEYSTORE_PATH" -alias "$FTRYBE_KEY_ALIAS" \
+            -storepass "$FTRYBE_KEYSTORE_PASSWORD" | awk '/SHA256:/ {print $2; exit}')
+          if [ -z "$sha" ]; then
+            echo "Não foi possível ler o certificado do keystore (alias/senha corretos?)."
+            exit 1
+          fi
+          # Habilita a verificação de assinatura do APK (SignatureDetector) com o certificado deste build.
+          echo "FTRYBE_SIGNING_SHA256=$sha" >> "$GITHUB_ENV"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: true
+
+      - name: Verify (ktlint, lint, tests)
+        run: ./gradlew ktlintCheck lint test koverVerifyDebug --stacktrace
+
+      - name: Build signed release (APK + AAB)
+        run: >
+          ./gradlew assembleRelease bundleRelease --stacktrace
+          -Pftrybe.versionName=${{ steps.version.outputs.name }}
+          -Pftrybe.versionCode=${{ steps.version.outputs.code }}
+
+      - name: Check the APK is signed
+        run: |
+          apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs app/build/outputs/apk/release/app-release.apk
+
+      - name: Archive artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.version.outputs.name }}
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            app/build/outputs/bundle/release/app-release.aab
+            app/build/outputs/mapping/release/mapping.txt
+
+      # Distribuição para teste interno: Firebase App Distribution (APK assinado).
+      - name: Distribute to Firebase App Distribution
+        if: ${{ vars.FIREBASE_APP_ID != '' }}
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ vars.FIREBASE_APP_ID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          groups: ${{ vars.FIREBASE_TESTER_GROUPS || 'internal-testers' }}
+          file: app/build/outputs/apk/release/app-release.apk
+          releaseNotes: "FTrybe ${{ steps.version.outputs.name }} (${{ github.sha }})"
+
+      # Alternativa/complemento: trilha interna do Play Console (AAB assinado com a chave de upload).
+      - name: Publish to Play Console (internal track)
+        if: ${{ vars.PLAY_INTERNAL_ENABLED == 'true' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: br.com.ftrybe
+          releaseFiles: app/build/outputs/bundle/release/app-release.aab
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
+          track: internal
+          status: completed
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$FTRYBE_KEYSTORE_PATH"

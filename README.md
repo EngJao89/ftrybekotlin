@@ -31,9 +31,47 @@ Não há product flavors por enquanto; serão adicionados se necessário.
 ./gradlew assembleDebug        # gera o APK de debug
 ./gradlew installDebug         # instala em emulador/dispositivo conectado
 ./gradlew test                 # testes unitários
+./gradlew koverHtmlReportDebug # relatório de cobertura (app/build/reports/kover/htmlDebug); `koverVerifyDebug` aplica o mínimo
+./gradlew connectedDebugAndroidTest   # testes de UI (Compose) em emulador/dispositivo conectado
+./gradlew ktlintCheck          # estilo de código (ktlint); `ktlintFormat` corrige automaticamente
+./gradlew lint                 # Android Lint
 ```
 
 Ou abra o projeto no Android Studio e execute a configuração `app`.
+
+## Testes unitários (ViewModels e UseCases)
+
+Ficam em `app/src/test` e rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Turbine e `kotlinx-coroutines-test`.
+
+- **UseCases** (`domain/usecase/*Test`, `domain/security/EvaluateDeviceIntegrityUseCaseTest`): repositórios
+  mockados com MockK (`coEvery`/`coVerify`), cobrindo sucesso, erro e casos de borda (lista vazia, sem cache,
+  cancelamento).
+- **ViewModels** (`presentation/*/*ViewModelTest`): use cases reais sobre fakes de repositório
+  (`testing/Fakes.kt`, dados sintéticos em `TestData`). Estados e efeitos são observados com Turbine
+  (`uiState.test { awaitItem() }`, `effects.test { ... }`), incluindo os intermediários (`Loading`).
+- **`MainDispatcherRule`** (`testing/MainDispatcherRule.kt`): troca `Dispatchers.Main` por um
+  `StandardTestDispatcher`. Use com `@get:Rule` em todo teste de ViewModel; dentro de `runTest`, avance as
+  corrotinas com `advanceUntilIdle()` ou suspendendo em `awaitItem()`.
+- **Cobertura** (Kover): mínimo de 70% de linhas em `domain` e `presentation`, verificado por
+  `koverVerifyDebug` no CI. Composables ficam de fora (são cobertos pelos testes de UI). Ao criar um
+  ViewModel ou UseCase, crie o teste correspondente seguindo os existentes.
+
+## Testes de UI (Compose Testing)
+
+Os testes instrumentados ficam em `app/src/androidTest` e usam `ComposeTestRule` (`ui-test-junit4`):
+
+- **Telas isoladas** (`HomeScreenTest`, `ExploreScreenTest`, `ProfileScreenTest`, `DeviceIntegrityWarningTest`):
+  renderizam a tela sem estado com cada `LoadState` (loading, sucesso, vazio, erro + retry).
+- **Fluxos ponta a ponta** (`MainFlowTest`, `FTrybeNavigationTest`): navegação entre abas, listagem, erro com
+  nova tentativa e aviso de integridade, com ViewModels/use cases reais.
+- **Injeção de fakes**: o app usa Koin (não Hilt), então `KoinTestRule` reinicia o Koin com repositórios fake
+  (`testing/TestFakes.kt`), sem rede, Keystore ou DataStore. Os dados são sintéticos; nunca use dados reais.
+- **`testTag`s**: identificadores estáveis centralizados em `presentation/components/TestTags.kt`. Prefira-os
+  a textos para evitar testes frágeis; tags nunca carregam dados do usuário.
+- **CI**: o job `ui-tests` de `.github/workflows/android-ci.yml` roda `connectedDebugAndroidTest` em um
+  emulador (API 34, animações desativadas).
+
+O app ainda não tem tela de login; quando existir, cubra o fluxo em `MainFlowTest`.
 
 ## Fluxo de branches
 
@@ -41,14 +79,63 @@ Ou abra o projeto no Android Studio e execute a configuração `app`.
 - `develop`: integração das features.
 - Branches de trabalho saem de `develop` (ex.: `chore/project-setup`).
 
-## Firebase / Play Console
+## Pipeline CI/CD
 
-Ainda não utilizados. Quando forem adotados, o registro do app deve usar o
-applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug).
+Implementado em FTR-36 com GitHub Actions (`.github/workflows`).
+
+| Workflow | Gatilho | O que faz |
+| --- | --- | --- |
+| `android-ci.yml` (job `build`) | PR e push em `main`/`develop` | `ktlintCheck`, `lint`, `test` (inclui `SecurityHardeningRulesTest`) e `assembleRelease` (com `verifyReleaseObfuscation`). Usa cache do Gradle e publica relatórios e o `mapping.txt` do R8 como artefatos |
+| `enforce-main-source.yml` | PR para `main` | Só aceita PRs vindos de `develop` |
+| `release.yml` | Tag `vMAJOR.MINOR.PATCH[-sufixo]` | Valida (ktlint, lint, testes), gera APK e AAB **assinados**, confere a assinatura e distribui para teste interno |
+
+**Merge só com pipeline verde:** em *Settings > Branches* (ou *Rulesets*) de `main` e `develop`, ative
+*Require status checks to pass before merging* e marque o check `build` (e `only-from-develop` em `main`).
+
+### Versionamento por tag
+
+`git tag v1.2.3 && git push origin v1.2.3` gera `versionName = 1.2.3` e
+`versionCode = MAJOR*10000 + MINOR*100 + PATCH` (`10203`); MINOR e PATCH vão até 99. Sufixos (`v1.2.3-rc1`) entram
+no `versionName` e mantêm o mesmo `versionCode`. Localmente, sem tag, o app usa `1.0` / `1`
+(sobrescreva com `-Pftrybe.versionName=... -Pftrybe.versionCode=...`).
+
+### Assinatura (keystore fora do repositório)
+
+O keystore nunca é versionado (`*.jks`/`*.keystore` estão no `.gitignore`). O `release.yml` o decodifica de um secret
+para um arquivo temporário (apagado ao final) e o `app/build.gradle.kts` só assina o release quando as variáveis
+`FTRYBE_KEYSTORE_PATH`, `FTRYBE_KEYSTORE_PASSWORD`, `FTRYBE_KEY_ALIAS` e `FTRYBE_KEY_PASSWORD` existem; sem elas
+(builds locais e de PR) o release sai sem assinatura. O SHA-256 do certificado é lido do keystore no CI e passado a
+`FTRYBE_SIGNING_SHA256`, ativando a verificação de assinatura em runtime (ver "Assinatura esperada do APK").
+
+```bash
+base64 -w0 release.jks   # valor do secret ANDROID_KEYSTORE_BASE64
+```
+
+### Configuração no GitHub (Settings > Secrets and variables > Actions)
+
+| Nome | Tipo | Uso |
+| --- | --- | --- |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secrets | Assinatura do release |
+| `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Secrets (opcionais) | Crash reporting e upload do mapping do R8 |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Conta de serviço (papel *Firebase App Distribution Admin*) |
+| `FIREBASE_APP_ID` | Variable | ID do app no Firebase (`br.com.ftrybe`). Vazio = pula o Firebase |
+| `FIREBASE_TESTER_GROUPS` | Variable (opcional) | Grupos de testers (padrão `internal-testers`) |
+| `PLAY_INTERNAL_ENABLED` (`true`) e `PLAY_SERVICE_ACCOUNT_JSON` | Variable e Secret (opcionais) | Publica o AAB na trilha interna do Play Console |
+| `FTRYBE_SIGNING_SHA256` | Variable (opcional) | Usada só no CI de PR (`android-ci.yml`) |
+
+O app deve ser registrado com o applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug). A primeira
+publicação no Play Console precisa ser feita manualmente; o upload automático só funciona depois disso.
 
 ## Arquitetura
 
-MVVM + Clean Architecture em um único módulo, separada por pacotes em `br.com.ftrybe`:
+MVVM + Clean Architecture no módulo `app`, separada por pacotes em `br.com.ftrybe`. A UI compartilhada
+(tema, tokens e componentes) fica no módulo `core-designsystem` (ver [Design system](#design-system)).
+
+| Módulo | Conteúdo |
+| --- | --- |
+| `:app` | Features (domain/data/presentation), DI, navegação e `MainActivity` |
+| `:core-designsystem` | `FTrybeTheme`, tokens e componentes Compose `FTrybe*` com previews |
+
 
 ```
 br.com.ftrybe
@@ -81,6 +168,21 @@ br.com.ftrybe
 `Screen` → `onEvent(UiEvent)` → `ViewModel` → `UseCase` → `Repository` (interface) → `RepositoryImpl` → `DataSource`.
 O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (eventos únicos, como snackbar).
 
+### Estado e eventos de UI (StateFlow / Channel)
+
+- **Estado**: `uiState` é sempre um `StateFlow` somente leitura (o `MutableStateFlow` é privado no
+  `BaseViewModel`); mude-o só com `setState { copy(...) }`. O estado vive no ViewModel e sobrevive à rotação.
+  Na UI, colete com `collectAsStateWithLifecycle()`.
+- **Efeitos de única execução** (snackbar, navegação): `sendEffect(...)` grava num `Channel` bufferizado
+  exposto como `Flow`. Ao contrário de um `SharedFlow` sem replay, o efeito emitido sem coletor (ex.: durante
+  a recriação da Activity na rotação) fica guardado e é entregue **uma única vez** ao próximo coletor.
+  Na UI, colete com `ObserveEffects(viewModel.effects) { ... }` (`presentation/components`), que só coleta
+  com a tela `STARTED`. Não use `LaunchedEffect { effects.collect }` direto.
+- **Estado derivado de fluxos frios**: sobrescreva `uiState` com `flow.stateInWhileSubscribed(initial)`, que
+  usa `stateIn(viewModelScope, WhileSubscribed(5000), initial)`: o upstream sobrevive à rotação (5s) e para
+  quando o app fica em segundo plano. Exemplo: `SecurityViewModel`.
+- Testes com Turbine: `BaseViewModelTest` (contrato) e `SecurityViewModelTest` (`stateIn`).
+
 ### Injeção de dependência
 
 Koin (sem geração de código), módulos em `di/AppModules.kt`: `coreModule`, `dataModule`,
@@ -95,12 +197,13 @@ Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `Welc
 
 1. `domain`: modelo, interface do repositório e use case.
 2. `data`: DTO + mapper, data source e implementação do repositório.
-3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen.
+3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen
+   montada só com componentes do `core-designsystem` e `@FTrybePreviews` (loading, erro, vazio, conteúdo).
 4. `di`: registrar as dependências nos módulos.
 
 ## Tema e navegação (Compose)
 
-- **Tema (`ui/theme`)**: `FTrybeTheme` em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
+- **Tema**: `FTrybeTheme` (módulo `core-designsystem`) em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
 - **Navegação (`presentation/navigation`)**: `FTrybeNavHost` com `Navigation Compose` e rotas tipadas `@Serializable` (`AppRoute.Home`, `AppRoute.Explore`, `AppRoute.Profile`).
 - **Activity única**: `MainActivity` (`launchMode="singleTop"`) hospeda `MainRoute`, que preserva o estado de cada aba (`saveState` / `restoreState`) e encaminha novos intents ao `NavHostController`.
 - **Deep links básicos**: `ftrybe://home`, `ftrybe://explore` e `ftrybe://profile` declarados no `AndroidManifest.xml` e no `FTrybeNavHost`.
@@ -112,11 +215,25 @@ Navegação por `NavigationBar` em `presentation/main/MainScreen.kt` integrada a
 
 - Cada tela tem `Route` (liga ao ViewModel via Koin) e `Screen` stateless (state hoisting: recebe `state` e `onEvent`).
 - Estado de conteúdo modelado por `LoadState` (`Loading`, `Error`, `Success`); o estado vazio é derivado de `Success`
-  e os três são renderizados por `LoadStateContent` (`presentation/components`).
-- Cada `Screen` tem `@Preview` para loading, erro, vazio e conteúdo.
+  e os três são renderizados por `LoadStateContent` (`presentation/components`) com `FTrybeLoading`,
+  `FTrybeErrorState` e `FTrybeEmptyState`.
+- Cada `Screen` tem `@FTrybePreviews` para loading, erro, vazio e conteúdo.
 - Acessibilidade: textos de estado, `contentDescription` no avatar/loading, títulos marcados como `heading` e
   botões com área de toque mínima de 48dp. Strings em `res/values/strings.xml`.
 - Os dados vêm de data sources locais em memória até existir uma API real.
+
+## Design system
+
+Módulo `core-designsystem` (FTR-29): tokens (cores, tipografia, formas, espaçamento, tamanhos), `FTrybeTheme` e
+componentes reutilizáveis (`FTrybeButton`, `FTrybeTextField`, `FTrybeCard`, `FTrybeTopBar`, `FTrybeLoading`,
+`FTrybeErrorState`, `FTrybeEmptyState`, `FTrybeListItem`, `FTrybeAvatar`, `FTrybeNavigationBar`, `FTrybeScaffold`,
+`FTrybeAlertDialog`), todos com `@FTrybePreviews`. Uso, tokens e como criar componentes:
+[`core-designsystem/README.md`](core-designsystem/README.md).
+
+- As features usam **apenas** o design system: `DesignSystemUsageRulesTest` (app) proíbe Material 3 direto
+  (exceto `Text`/`SnackbarHostState`), `MaterialTheme`, cores e `dp` literais e `@Preview` cru.
+- `DesignSystemComponentRulesTest` (módulo) exige prefixo `FTrybe`, `modifier` e preview em todo componente público.
+- A regra `.cursor/rules/design-system.mdc` orienta novos desenvolvimentos nesse padrão.
 
 ## Segurança (hardening)
 
@@ -189,3 +306,35 @@ Implementado em FTR-42. Verificado por `DataProtectionRulesTest` (roda em `./gra
 ./gradlew test                      # inclui SecurityHardeningRulesTest
 ./gradlew assembleRelease           # roda verifyReleaseObfuscation ao final
 ```
+
+## Crash reporting e logs estruturados (Sentry)
+
+Implementado em FTR-47. Captura crashes/ANRs e logs estruturados para diagnosticar problemas em produção.
+Guardrails em `ObservabilityRulesTest` e `core/logging/*Test` (rodam em `./gradlew test`).
+
+| Item | Onde | Observações |
+| --- | --- | --- |
+| SDK Sentry Android | `SentryCrashReporter` (`core/logging`), iniciado em `FTrybeApplication` | Inicialização manual (`io.sentry.auto-init=false`); inativo sem DSN. Ambientes `debug`/`production`; `release` = `applicationId@versionName+versionCode` |
+| Wrapper de log | `AppLogger` + `RemoteLogSink` (`SentryLogSink`) | `i`/`w`/`e` viram logs estruturados e breadcrumbs; `e` com `throwable` também vira issue; `d` nunca sai do aparelho |
+| Filtro de dados pessoais | `LogSanitizer` + `SentryEventScrubber` | Mascara e-mail, CPF, cartão, JWT/Bearer e `token=`/`senha=`…; atributos com chave sensível (`email`, `token`, `cpf`…) são totalmente ocultados. Aplicado em eventos, breadcrumbs e logs. Sem usuário, screenshot, view hierarchy ou Session Replay |
+| Desofuscação (R8) | Plugin `io.sentry.android.gradle` | Envia o `mapping.txt` no build release quando `SENTRY_AUTH_TOKEN` existe; sem token, o upload é pulado |
+
+### Configuração
+
+| Variável / propriedade | Para quê |
+| --- | --- |
+| `SENTRY_DSN` ou `-Pftrybe.sentry.dsn=...` | DSN do projeto `grave-solutions/ftrybe-android` (vai ao `BuildConfig.SENTRY_DSN`). Vazio = Sentry desativado |
+| `SENTRY_AUTH_TOKEN` | Token (escopo `project:releases`/`org:read`) para enviar o mapping do R8. **Nunca versionar** |
+
+```bash
+SENTRY_DSN=... SENTRY_AUTH_TOKEN=... ./gradlew assembleRelease   # CI de release
+```
+
+### Como usar
+
+- Registre sempre com `AppLogger`, passando contexto em `attributes`:
+  `AppLogger.e(TAG, "Falha ao carregar perfil", error, mapOf("feature" to "profile"))`.
+- Nunca registre dados pessoais, tokens ou credenciais: o `LogSanitizer` é a última barreira, não a primeira.
+- Não use o SDK do Sentry fora de `core/logging` (o teste falha) nem na camada `domain`.
+- Traces: 100% em debug e 10% em release (`SentryCrashReporter`). Sem Session Replay (telas com `FLAG_SECURE`).
+- Em produção, ative "Prevent Storing of IP Addresses" no projeto Sentry para não guardar a geolocalização por IP.

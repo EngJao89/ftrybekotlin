@@ -1,4 +1,4 @@
-package br.com.ftrybe.ui.theme
+package br.com.ftrybe.core.designsystem.theme
 
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

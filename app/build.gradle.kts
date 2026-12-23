@@ -2,6 +2,9 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.sentry.android.gradle)
+    alias(libs.plugins.ktlint.gradle)
+    alias(libs.plugins.kover)
 }
 
 /**
@@ -15,6 +18,48 @@ val expectedSigningSha256: String = (
         .orElse("")
     ).get().trim()
 
+/**
+ * DSN do Sentry (FTR-47). Fornecido por `-Pftrybe.sentry.dsn=...`, `~/.gradle/gradle.properties` ou
+ * pela variável de ambiente `SENTRY_DSN`. Vazio = crash reporting desativado (ver README).
+ */
+val sentryDsn: String = (
+    providers.gradleProperty("ftrybe.sentry.dsn")
+        .orElse(providers.environmentVariable("SENTRY_DSN"))
+        .orElse("")
+    ).get().trim()
+
+/**
+ * Versionamento (FTR-36). No CI de release, o workflow deriva estes valores da tag `vMAJOR.MINOR.PATCH`
+ * e os passa por `-Pftrybe.versionName=...`/`-Pftrybe.versionCode=...` (ou pelas variáveis de ambiente
+ * `FTRYBE_VERSION_NAME`/`FTRYBE_VERSION_CODE`). Sem eles, builds locais usam 1.0 / 1.
+ */
+val appVersionName: String = (
+    providers.gradleProperty("ftrybe.versionName")
+        .orElse(providers.environmentVariable("FTRYBE_VERSION_NAME"))
+        .orElse("1.0")
+    ).get().trim()
+val appVersionCode: Int = (
+    providers.gradleProperty("ftrybe.versionCode")
+        .orElse(providers.environmentVariable("FTRYBE_VERSION_CODE"))
+        .orElse("1")
+    ).get().trim().toInt()
+
+/**
+ * Assinatura do release (FTR-36). O keystore NUNCA é versionado: o CI o decodifica de um secret para um
+ * arquivo temporário e informa o caminho/credenciais por variáveis de ambiente. Sem elas, o release
+ * continua sendo gerado sem assinatura (builds locais e de PR).
+ */
+val releaseKeystorePath: String? = providers.environmentVariable("FTRYBE_KEYSTORE_PATH").orNull
+val releaseKeystorePassword: String? = providers.environmentVariable("FTRYBE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias: String? = providers.environmentVariable("FTRYBE_KEY_ALIAS").orNull
+val releaseKeyPassword: String? = providers.environmentVariable("FTRYBE_KEY_PASSWORD").orNull
+val hasReleaseSigning: Boolean = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "br.com.ftrybe"
     compileSdk {
@@ -25,12 +70,24 @@ android {
         applicationId = "br.com.ftrybe"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "EXPECTED_SIGNING_SHA256", "\"$expectedSigningSha256\"")
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -42,6 +99,9 @@ android {
         release {
             // Hardening (FTR-45): não relaxe nada disso sem atualizar README/SecurityHardeningRulesTest.
             isDebuggable = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             // R8 ativo para TODO o código, inclusive o do app (não restringir com packageScope).
             // Regras de keep em src/main/keepRules/rules.keep.
             optimization {
@@ -59,6 +119,22 @@ android {
     }
 }
 
+// Crash reporting (FTR-47): o plugin só envia o mapping do R8 ao Sentry quando há SENTRY_AUTH_TOKEN
+// (nunca versionar o token). A instrumentação automática e a instalação do SDK ficam desligadas: o
+// SDK é declarado em `dependencies` e a inicialização é manual (SentryCrashReporter).
+val sentryAuthToken: String? = providers.environmentVariable("SENTRY_AUTH_TOKEN").orNull
+sentry {
+    org.set("grave-solutions")
+    projectName.set("ftrybe-android")
+    authToken.set(sentryAuthToken)
+    includeProguardMapping.set(true)
+    autoUploadProguardMapping.set(!sentryAuthToken.isNullOrBlank())
+    includeSourceContext.set(false)
+    autoInstallation.enabled.set(false)
+    tracingInstrumentation.enabled.set(false)
+    telemetry.set(false)
+}
+
 val isReleaseBuildRequested = gradle.startParameter.taskNames.any {
     it.contains("release", ignoreCase = true)
 }
@@ -73,7 +149,32 @@ if (isReleaseBuildRequested && expectedSigningSha256.isEmpty()) {
 // que o Gradle reaproveite um resultado de teste antigo (UP-TO-DATE/cache) após alterá-los.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../core-designsystem/src/main").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("build.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
+/**
+ * Cobertura dos testes unitários (FTR-34). O piso de 70% vale para as camadas `domain` e `presentation`;
+ * composables (telas, previews) ficam de fora porque são cobertos pelos testes de UI em `androidTest`.
+ * Relatório: `./gradlew koverHtmlReportDebug`; verificação: `./gradlew koverVerifyDebug` (roda no CI).
+ */
+kover {
+    reports {
+        filters {
+            includes {
+                packages("br.com.ftrybe.domain", "br.com.ftrybe.presentation")
+            }
+            excludes {
+                annotatedBy("androidx.compose.runtime.Composable")
+                classes("*ComposableSingletons*")
+            }
+        }
+        verify {
+            rule("Cobertura mínima de domain e presentation") {
+                minBound(70)
+            }
+        }
+    }
 }
 
 /**
@@ -116,6 +217,9 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
 }
 
 dependencies {
+    // Design system (FTR-29): tokens, tema e componentes Compose reutilizáveis.
+    implementation(project(":core-designsystem"))
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material.icons.core)
@@ -143,8 +247,13 @@ dependencies {
     implementation(libs.koin.compose)
     implementation(libs.koin.compose.viewmodel)
 
+    // Crash reporting e logs estruturados (FTR-47)
+    implementation(libs.sentry.android)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.mockk)
+    testImplementation(libs.turbine)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.navigation.testing)
