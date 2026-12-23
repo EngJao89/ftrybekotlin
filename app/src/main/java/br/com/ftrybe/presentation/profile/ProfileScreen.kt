@@ -2,8 +2,10 @@ package br.com.ftrybe.presentation.profile
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,6 +22,7 @@ import br.com.ftrybe.core.designsystem.component.FTrybeTopBar
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.domain.model.UserProfile
+import br.com.ftrybe.presentation.antifraud.AntifraudConsentSettingRoute
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
 import br.com.ftrybe.presentation.components.TestTags
@@ -31,14 +34,21 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ProfileScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
+    ProfileScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        modifier = modifier,
+        privacySection = { AntifraudConsentSettingRoute() },
+    )
 }
 
+/** [privacySection] é exibida abaixo dos dados do perfil (consentimento antifraude, ver `AntifraudConsentSetting`). */
 @Composable
 fun ProfileScreen(
     state: ProfileUiState,
     onEvent: (ProfileUiEvent) -> Unit,
     modifier: Modifier = Modifier,
+    privacySection: @Composable () -> Unit = {},
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         FTrybeTopBar(title = stringResource(R.string.profile_title), windowInsets = WindowInsets(0))
@@ -48,13 +58,17 @@ fun ProfileScreen(
             isEmpty = { it.name.isBlank() },
             emptyMessage = stringResource(R.string.profile_empty),
         ) { profile ->
-            ProfileContent(profile)
+            ProfileContent(profile, privacySection)
         }
     }
 }
 
 @Composable
-private fun ProfileContent(profile: UserProfile, modifier: Modifier = Modifier) {
+private fun ProfileContent(
+    profile: UserProfile,
+    privacySection: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -84,6 +98,8 @@ private fun ProfileContent(profile: UserProfile, modifier: Modifier = Modifier) 
             textAlign = TextAlign.Center,
             modifier = Modifier.testTag(TestTags.PROFILE_BIO),
         )
+        Spacer(Modifier.height(FTrybeTheme.spacing.lg))
+        privacySection()
     }
 }
 

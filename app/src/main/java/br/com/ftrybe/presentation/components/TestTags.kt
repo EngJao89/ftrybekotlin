@@ -37,6 +37,13 @@ object TestTags {
     const val SECURITY_WARNING = "security_warning"
     const val SECURITY_WARNING_CONFIRM = FTrybeTestTags.DIALOG_CONFIRM
 
+    // Antifraude (consentimento)
+    const val ANTIFRAUD_CONSENT_PROMPT = "antifraud_consent_prompt"
+    const val ANTIFRAUD_CONSENT_ACCEPT = FTrybeTestTags.DIALOG_CONFIRM
+    const val ANTIFRAUD_CONSENT_DECLINE = FTrybeTestTags.DIALOG_DISMISS
+    const val ANTIFRAUD_CONSENT_SETTING = "antifraud_consent_setting"
+    const val ANTIFRAUD_CONSENT_TOGGLE = "antifraud_consent_toggle"
+
     fun homeItem(id: String) = "$HOME_ITEM_PREFIX$id"
 
     fun exploreItem(id: String) = "$EXPLORE_ITEM_PREFIX$id"

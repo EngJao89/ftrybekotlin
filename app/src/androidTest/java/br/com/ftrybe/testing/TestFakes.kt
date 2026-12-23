@@ -1,5 +1,8 @@
 package br.com.ftrybe.testing
 
+import br.com.ftrybe.domain.antifraud.AntifraudConsentRepository
+import br.com.ftrybe.domain.antifraud.ConsentStatus
+import br.com.ftrybe.domain.antifraud.DeviceIdProvider
 import br.com.ftrybe.domain.model.Category
 import br.com.ftrybe.domain.model.Highlight
 import br.com.ftrybe.domain.model.UserProfile
@@ -8,6 +11,8 @@ import br.com.ftrybe.domain.repository.HighlightRepository
 import br.com.ftrybe.domain.repository.ProfileRepository
 import br.com.ftrybe.domain.security.DeviceIntegrityChecker
 import br.com.ftrybe.domain.security.DeviceIntegrityReport
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Dados determinísticos usados pelos testes de UI (nunca dados reais do usuário). */
 object TestData {
@@ -50,6 +55,22 @@ class FakeDeviceIntegrityChecker(
     override suspend fun check() = report
 }
 
+class FakeAntifraudConsentRepository(
+    initial: ConsentStatus = ConsentStatus.GRANTED,
+) : AntifraudConsentRepository {
+    private val state = MutableStateFlow(initial)
+    override val status: Flow<ConsentStatus> = state
+    override suspend fun current() = state.value
+    override suspend fun setGranted(granted: Boolean) {
+        state.value = if (granted) ConsentStatus.GRANTED else ConsentStatus.DENIED
+    }
+}
+
+class FakeDeviceIdProvider : DeviceIdProvider {
+    override suspend fun get() = "device-id-de-teste"
+    override suspend fun reset() = Unit
+}
+
 /** Falha genérica usada para simular erro de carregamento. */
 fun testFailure() = IllegalStateException("falha simulada em teste")
 
@@ -59,4 +80,6 @@ class TestEnvironment(
     val categories: FakeCategoryRepository = FakeCategoryRepository(),
     val profile: FakeProfileRepository = FakeProfileRepository(),
     val integrity: FakeDeviceIntegrityChecker = FakeDeviceIntegrityChecker(),
+    val consent: FakeAntifraudConsentRepository = FakeAntifraudConsentRepository(),
+    val deviceIds: FakeDeviceIdProvider = FakeDeviceIdProvider(),
 )
