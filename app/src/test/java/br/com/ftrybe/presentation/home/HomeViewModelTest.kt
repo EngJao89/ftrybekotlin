@@ -1,58 +1,70 @@
 package br.com.ftrybe.presentation.home
 
-import br.com.ftrybe.domain.model.Highlight
-import br.com.ftrybe.domain.repository.HighlightRepository
+import app.cash.turbine.test
 import br.com.ftrybe.domain.usecase.GetHighlightsUseCase
 import br.com.ftrybe.presentation.base.LoadState
-import kotlinx.coroutines.Dispatchers
+import br.com.ftrybe.testing.FakeHighlightRepository
+import br.com.ftrybe.testing.MainDispatcherRule
+import br.com.ftrybe.testing.TestData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
 
-    private val data = listOf(Highlight("1", "Título", "Descrição"))
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val repository = FakeHighlightRepository()
 
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private class FakeRepository(var result: Result<List<Highlight>>) : HighlightRepository {
-        override suspend fun getHighlights() = result
-    }
-
-    private fun viewModel(repository: HighlightRepository) = HomeViewModel(GetHighlightsUseCase(repository))
+    private fun viewModel() = HomeViewModel(GetHighlightsUseCase(repository))
 
     @Test
-    fun `loads content on init`() {
-        val vm = viewModel(FakeRepository(Result.success(data)))
-
-        assertEquals(HomeUiState(LoadState.Success(data)), vm.uiState.value)
+    fun `shows loading and then the highlights on init`() = runTest {
+        viewModel().uiState.test {
+            assertEquals(HomeUiState(LoadState.Loading), awaitItem())
+            assertEquals(HomeUiState(LoadState.Success(TestData.highlights)), awaitItem())
+        }
+        assertEquals(1, repository.calls)
     }
 
     @Test
-    fun `emits error state on failure`() {
-        val vm = viewModel(FakeRepository(Result.failure(IllegalStateException("boom"))))
+    fun `an empty list is a success`() = runTest {
+        repository.result = Result.success(emptyList())
 
-        assertEquals(HomeUiState(LoadState.Error), vm.uiState.value)
+        viewModel().uiState.test {
+            assertEquals(HomeUiState(LoadState.Loading), awaitItem())
+            assertEquals(HomeUiState(LoadState.Success(emptyList())), awaitItem())
+        }
     }
 
     @Test
-    fun `retry recovers after failure`() {
-        val repository = FakeRepository(Result.failure(IllegalStateException("boom")))
-        val vm = viewModel(repository)
+    fun `shows error when loading fails`() = runTest {
+        repository.result = TestData.failure()
 
-        repository.result = Result.success(data)
-        vm.onEvent(HomeUiEvent.Retry)
+        viewModel().uiState.test {
+            assertEquals(HomeUiState(LoadState.Loading), awaitItem())
+            assertEquals(HomeUiState(LoadState.Error), awaitItem())
+        }
+    }
 
-        assertEquals(HomeUiState(LoadState.Success(data)), vm.uiState.value)
+    @Test
+    fun `retry goes through loading and recovers after a failure`() = runTest {
+        repository.result = TestData.failure()
+        val vm = viewModel()
+        advanceUntilIdle()
+        repository.result = Result.success(TestData.highlights)
+
+        vm.uiState.test {
+            assertEquals(HomeUiState(LoadState.Error), awaitItem())
+            vm.onEvent(HomeUiEvent.Retry)
+            assertEquals(HomeUiState(LoadState.Loading), awaitItem())
+            assertEquals(HomeUiState(LoadState.Success(TestData.highlights)), awaitItem())
+        }
+        assertEquals(2, repository.calls)
     }
 }

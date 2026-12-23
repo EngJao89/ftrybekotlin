@@ -1,65 +1,83 @@
 package br.com.ftrybe.presentation.welcome
 
-import br.com.ftrybe.domain.model.WelcomeMessage
-import br.com.ftrybe.domain.repository.WelcomeRepository
+import app.cash.turbine.test
 import br.com.ftrybe.domain.usecase.GetWelcomeMessageUseCase
-import kotlinx.coroutines.Dispatchers
+import br.com.ftrybe.testing.FakeWelcomeRepository
+import br.com.ftrybe.testing.MainDispatcherRule
+import br.com.ftrybe.testing.TestData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WelcomeViewModelTest {
 
-    private val message = WelcomeMessage(title = "Olá", description = "Mundo")
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
-    @Before
-    fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val repository = FakeWelcomeRepository()
 
-    @After
-    fun tearDown() = Dispatchers.resetMain()
-
-    private class FakeRepository(var result: Result<WelcomeMessage>) : WelcomeRepository {
-        override suspend fun getWelcomeMessage() = result
-    }
-
-    private fun viewModel(repository: WelcomeRepository) =
-        WelcomeViewModel(GetWelcomeMessageUseCase(repository))
+    private fun viewModel() = WelcomeViewModel(GetWelcomeMessageUseCase(repository))
 
     @Test
-    fun `loads message on init`() = runTest {
-        val vm = viewModel(FakeRepository(Result.success(message)))
-
-        assertEquals(WelcomeUiState(isLoading = false, message = message), vm.uiState.value)
+    fun `shows loading and then the message on init`() = runTest {
+        viewModel().uiState.test {
+            assertEquals(WelcomeUiState(isLoading = true), awaitItem())
+            assertEquals(WelcomeUiState(message = TestData.welcomeMessage), awaitItem())
+        }
     }
 
     @Test
-    fun `emits error state and effect on failure`() = runTest {
-        val vm = viewModel(FakeRepository(Result.failure(IllegalStateException("boom"))))
+    fun `does not emit effects on success`() = runTest {
+        val vm = viewModel()
+        advanceUntilIdle()
 
-        assertEquals(true, vm.uiState.value.hasError)
-        assertFalse(vm.uiState.value.isLoading)
-        assertNull(vm.uiState.value.message)
-        assertEquals(WelcomeUiEffect.ShowLoadError, vm.effects.first())
+        vm.effects.test { expectNoEvents() }
     }
 
     @Test
-    fun `retry recovers after failure`() = runTest {
-        val repository = FakeRepository(Result.failure(IllegalStateException("boom")))
-        val vm = viewModel(repository)
+    fun `shows error and emits a one-shot effect on failure`() = runTest {
+        repository.result = TestData.failure()
+        val vm = viewModel()
 
-        repository.result = Result.success(message)
-        vm.onEvent(WelcomeUiEvent.Retry)
+        vm.uiState.test {
+            assertEquals(WelcomeUiState(isLoading = true), awaitItem())
+            assertEquals(WelcomeUiState(hasError = true), awaitItem())
+        }
+        vm.effects.test {
+            assertEquals(WelcomeUiEffect.ShowLoadError, awaitItem())
+            expectNoEvents()
+        }
+    }
 
-        assertEquals(WelcomeUiState(message = message), vm.uiState.value)
+    @Test
+    fun `retry clears the error and recovers`() = runTest {
+        repository.result = TestData.failure()
+        val vm = viewModel()
+        advanceUntilIdle()
+        repository.result = Result.success(TestData.welcomeMessage)
+
+        vm.uiState.test {
+            assertEquals(WelcomeUiState(hasError = true), awaitItem())
+            vm.onEvent(WelcomeUiEvent.Retry)
+            assertEquals(WelcomeUiState(isLoading = true), awaitItem())
+            assertEquals(WelcomeUiState(message = TestData.welcomeMessage), awaitItem())
+        }
+        assertEquals(2, repository.calls)
+    }
+
+    @Test
+    fun `each failed attempt emits its own effect`() = runTest {
+        repository.result = TestData.failure()
+        val vm = viewModel()
+
+        vm.effects.test {
+            assertEquals(WelcomeUiEffect.ShowLoadError, awaitItem())
+            vm.onEvent(WelcomeUiEvent.Retry)
+            assertEquals(WelcomeUiEffect.ShowLoadError, awaitItem())
+        }
     }
 }

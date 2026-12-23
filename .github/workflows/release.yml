@@ -80,7 +80,7 @@ jobs:
           cache-read-only: true
 
       - name: Verify (ktlint, lint, tests)
-        run: ./gradlew ktlintCheck lint test --stacktrace
+        run: ./gradlew ktlintCheck lint test koverVerifyDebug --stacktrace
 
       - name: Build signed release (APK + AAB)
         run: >
