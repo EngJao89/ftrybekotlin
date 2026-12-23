@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.sentry.android.gradle)
+    alias(libs.plugins.ktlint.gradle)
 }
 
 /**
@@ -26,6 +27,38 @@ val sentryDsn: String = (
         .orElse("")
     ).get().trim()
 
+/**
+ * Versionamento (FTR-36). No CI de release, o workflow deriva estes valores da tag `vMAJOR.MINOR.PATCH`
+ * e os passa por `-Pftrybe.versionName=...`/`-Pftrybe.versionCode=...` (ou pelas variáveis de ambiente
+ * `FTRYBE_VERSION_NAME`/`FTRYBE_VERSION_CODE`). Sem eles, builds locais usam 1.0 / 1.
+ */
+val appVersionName: String = (
+    providers.gradleProperty("ftrybe.versionName")
+        .orElse(providers.environmentVariable("FTRYBE_VERSION_NAME"))
+        .orElse("1.0")
+    ).get().trim()
+val appVersionCode: Int = (
+    providers.gradleProperty("ftrybe.versionCode")
+        .orElse(providers.environmentVariable("FTRYBE_VERSION_CODE"))
+        .orElse("1")
+    ).get().trim().toInt()
+
+/**
+ * Assinatura do release (FTR-36). O keystore NUNCA é versionado: o CI o decodifica de um secret para um
+ * arquivo temporário e informa o caminho/credenciais por variáveis de ambiente. Sem elas, o release
+ * continua sendo gerado sem assinatura (builds locais e de PR).
+ */
+val releaseKeystorePath: String? = providers.environmentVariable("FTRYBE_KEYSTORE_PATH").orNull
+val releaseKeystorePassword: String? = providers.environmentVariable("FTRYBE_KEYSTORE_PASSWORD").orNull
+val releaseKeyAlias: String? = providers.environmentVariable("FTRYBE_KEY_ALIAS").orNull
+val releaseKeyPassword: String? = providers.environmentVariable("FTRYBE_KEY_PASSWORD").orNull
+val hasReleaseSigning: Boolean = listOf(
+    releaseKeystorePath,
+    releaseKeystorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword,
+).all { !it.isNullOrBlank() }
+
 android {
     namespace = "br.com.ftrybe"
     compileSdk {
@@ -36,13 +69,24 @@ android {
         applicationId = "br.com.ftrybe"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         buildConfigField("String", "EXPECTED_SIGNING_SHA256", "\"$expectedSigningSha256\"")
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseKeystorePath!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -54,6 +98,9 @@ android {
         release {
             // Hardening (FTR-45): não relaxe nada disso sem atualizar README/SecurityHardeningRulesTest.
             isDebuggable = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             // R8 ativo para TODO o código, inclusive o do app (não restringir com packageScope).
             // Regras de keep em src/main/keepRules/rules.keep.
             optimization {

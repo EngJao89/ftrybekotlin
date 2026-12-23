@@ -32,6 +32,8 @@ Não há product flavors por enquanto; serão adicionados se necessário.
 ./gradlew installDebug         # instala em emulador/dispositivo conectado
 ./gradlew test                 # testes unitários
 ./gradlew connectedDebugAndroidTest   # testes de UI (Compose) em emulador/dispositivo conectado
+./gradlew ktlintCheck          # estilo de código (ktlint); `ktlintFormat` corrige automaticamente
+./gradlew lint                 # Android Lint
 ```
 
 Ou abra o projeto no Android Studio e execute a configuração `app`.
@@ -59,10 +61,52 @@ O app ainda não tem tela de login; quando existir, cubra o fluxo em `MainFlowTe
 - `develop`: integração das features.
 - Branches de trabalho saem de `develop` (ex.: `chore/project-setup`).
 
-## Firebase / Play Console
+## Pipeline CI/CD
 
-Ainda não utilizados. Quando forem adotados, o registro do app deve usar o
-applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug).
+Implementado em FTR-36 com GitHub Actions (`.github/workflows`).
+
+| Workflow | Gatilho | O que faz |
+| --- | --- | --- |
+| `android-ci.yml` (job `build`) | PR e push em `main`/`develop` | `ktlintCheck`, `lint`, `test` (inclui `SecurityHardeningRulesTest`) e `assembleRelease` (com `verifyReleaseObfuscation`). Usa cache do Gradle e publica relatórios e o `mapping.txt` do R8 como artefatos |
+| `enforce-main-source.yml` | PR para `main` | Só aceita PRs vindos de `develop` |
+| `release.yml` | Tag `vMAJOR.MINOR.PATCH[-sufixo]` | Valida (ktlint, lint, testes), gera APK e AAB **assinados**, confere a assinatura e distribui para teste interno |
+
+**Merge só com pipeline verde:** em *Settings > Branches* (ou *Rulesets*) de `main` e `develop`, ative
+*Require status checks to pass before merging* e marque o check `build` (e `only-from-develop` em `main`).
+
+### Versionamento por tag
+
+`git tag v1.2.3 && git push origin v1.2.3` gera `versionName = 1.2.3` e
+`versionCode = MAJOR*10000 + MINOR*100 + PATCH` (`10203`); MINOR e PATCH vão até 99. Sufixos (`v1.2.3-rc1`) entram
+no `versionName` e mantêm o mesmo `versionCode`. Localmente, sem tag, o app usa `1.0` / `1`
+(sobrescreva com `-Pftrybe.versionName=... -Pftrybe.versionCode=...`).
+
+### Assinatura (keystore fora do repositório)
+
+O keystore nunca é versionado (`*.jks`/`*.keystore` estão no `.gitignore`). O `release.yml` o decodifica de um secret
+para um arquivo temporário (apagado ao final) e o `app/build.gradle.kts` só assina o release quando as variáveis
+`FTRYBE_KEYSTORE_PATH`, `FTRYBE_KEYSTORE_PASSWORD`, `FTRYBE_KEY_ALIAS` e `FTRYBE_KEY_PASSWORD` existem; sem elas
+(builds locais e de PR) o release sai sem assinatura. O SHA-256 do certificado é lido do keystore no CI e passado a
+`FTRYBE_SIGNING_SHA256`, ativando a verificação de assinatura em runtime (ver "Assinatura esperada do APK").
+
+```bash
+base64 -w0 release.jks   # valor do secret ANDROID_KEYSTORE_BASE64
+```
+
+### Configuração no GitHub (Settings > Secrets and variables > Actions)
+
+| Nome | Tipo | Uso |
+| --- | --- | --- |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secrets | Assinatura do release |
+| `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Secrets (opcionais) | Crash reporting e upload do mapping do R8 |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Conta de serviço (papel *Firebase App Distribution Admin*) |
+| `FIREBASE_APP_ID` | Variable | ID do app no Firebase (`br.com.ftrybe`). Vazio = pula o Firebase |
+| `FIREBASE_TESTER_GROUPS` | Variable (opcional) | Grupos de testers (padrão `internal-testers`) |
+| `PLAY_INTERNAL_ENABLED` (`true`) e `PLAY_SERVICE_ACCOUNT_JSON` | Variable e Secret (opcionais) | Publica o AAB na trilha interna do Play Console |
+| `FTRYBE_SIGNING_SHA256` | Variable (opcional) | Usada só no CI de PR (`android-ci.yml`) |
+
+O app deve ser registrado com o applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug). A primeira
+publicação no Play Console precisa ser feita manualmente; o upload automático só funciona depois disso.
 
 ## Arquitetura
 
