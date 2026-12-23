@@ -72,10 +72,16 @@ class FakeWelcomeRepository(var result: Result<WelcomeMessage> = Result.success(
     }
 }
 
-/** Devolve [report] ou, se [error] estiver definido, lança-o (simula falha na detecção). */
+/** Devolve [report] ou, se [error] estiver definido, lança-o (simula falha na detecção). Conta as chamadas. */
 class FakeDeviceIntegrityChecker(
     var report: DeviceIntegrityReport = DeviceIntegrityReport.Clean,
     var error: Exception? = null,
 ) : DeviceIntegrityChecker {
-    override suspend fun check(): DeviceIntegrityReport = error?.let { throw it } ?: report
+    var calls = 0
+        private set
+
+    override suspend fun check(): DeviceIntegrityReport {
+        calls++
+        return error?.let { throw it } ?: report
+    }
 }
