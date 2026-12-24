@@ -48,29 +48,29 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
-| STORAGE-1: armazena dados sensíveis com segurança | L1 | Atendido | AES-256-GCM com chave do Keystore: `app/src/main/java/br/com/ftrybe/data/storage/DataStoreSecureStorage.kt`, `app/src/main/java/br/com/ftrybe/data/security/crypto/AesGcmDataCipher.kt`. Guardrail: `DataProtectionRulesTest` (proíbe SharedPreferences/arquivos em claro) |
-| STORAGE-2: evita vazamento de dados sensíveis | L2 | Atendido | Backup e transferência desativados (`app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`), `FLAG_SECURE` (`app/src/main/java/br/com/ftrybe/presentation/security/SecureWindow.kt`), logs sanitizados (`app/src/main/java/br/com/ftrybe/core/logging/LogSanitizer.kt`) e sem PII no Sentry. Revisar cache de teclado/autofill quando existir tela de login |
+| STORAGE-1: armazena dados sensíveis com segurança | L1 | Atendido | AES-256-GCM com chave do Keystore: `core-data/src/main/java/br/com/ftrybe/data/storage/DataStoreSecureStorage.kt`, `core-data/src/main/java/br/com/ftrybe/data/security/crypto/AesGcmDataCipher.kt`. Guardrail: `DataProtectionRulesTest` (proíbe SharedPreferences/arquivos em claro) |
+| STORAGE-2: evita vazamento de dados sensíveis | L2 | Atendido | Backup e transferência desativados (`app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`), `FLAG_SECURE` (`feature-security/src/main/java/br/com/ftrybe/presentation/security/SecureWindow.kt`), logs sanitizados (`core-common/src/main/java/br/com/ftrybe/core/logging/LogSanitizer.kt`) e sem PII no Sentry. Revisar cache de teclado/autofill quando existir tela de login |
 
 ### MASVS-CRYPTO: criptografia
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
-| CRYPTO-1: criptografia atual e bem usada | L1 | Atendido | AES-256-GCM com IV aleatório e AAD; TLS 1.2+/MODERN_TLS; ECDSA P-256/SHA-256 para assinar sinais antifraude (`app/src/main/java/br/com/ftrybe/data/antifraud/PayloadSigner.kt`). Sem algoritmos próprios nem MD5/SHA-1/DES |
-| CRYPTO-2: gestão de chaves correta | L2 | Atendido | Chaves não exportáveis no Android Keystore (`app/src/main/java/br/com/ftrybe/data/security/crypto/KeystoreKeyProvider.kt`); nenhum segredo no código (DSN/token por variável de ambiente, `ObservabilityRulesTest`); keystore de release fora do repositório (`.gitignore`) |
+| CRYPTO-1: criptografia atual e bem usada | L1 | Atendido | AES-256-GCM com IV aleatório e AAD; TLS 1.2+/MODERN_TLS; ECDSA P-256/SHA-256 para assinar sinais antifraude (`core-network/src/main/java/br/com/ftrybe/data/antifraud/PayloadSigner.kt`). Sem algoritmos próprios nem MD5/SHA-1/DES |
+| CRYPTO-2: gestão de chaves correta | L2 | Atendido | Chaves não exportáveis no Android Keystore (`core-data/src/main/java/br/com/ftrybe/data/security/crypto/KeystoreKeyProvider.kt`); nenhum segredo no código (DSN/token por variável de ambiente, `ObservabilityRulesTest`); keystore de release fora do repositório (`.gitignore`) |
 
 ### MASVS-AUTH: autenticação e autorização
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
 | AUTH-1: protocolos de autenticação/autorização seguros | L1 | N/A | O app ainda não tem login nem API. Ao implementar: token de acesso de curta duração, refresh em `SecureStorage`, logout que limpa o storage e decisão sempre no servidor |
-| AUTH-2: autenticação local segura (biometria) | L2 | Parcial | Cofre pronto (FTR-41): chave AES/GCM do Keystore que exige o usuário a cada uso e `BiometricPrompt` sempre com `CryptoObject`, com fallback para PIN/padrão no Android 11+ (`app/src/main/java/br/com/ftrybe/data/security/biometric/KeystoreAuthKeyStore.kt`, `app/src/main/java/br/com/ftrybe/data/security/biometric/BiometricPromptAuthenticator.kt`). Guardrail: `app/src/test/java/br/com/ftrybe/architecture/BiometricAuthRulesTest.kt`. Faltam uma tela que use o cofre e a validação em aparelhos reais (`docs/security/BIOMETRIC_TEST_PLAN.md`) |
-| AUTH-3: operações sensíveis com autenticação adicional | L2 | Parcial | `ConfirmSensitiveOperationUseCase` (`app/src/main/java/br/com/ftrybe/domain/auth/AuthenticatedVaultUseCases.kt`) pede o usuário antes da operação; o antifraude assina sinais por operação sensível (`app/src/main/java/br/com/ftrybe/data/antifraud/AntifraudInterceptor.kt`). Falta ligar o desafio às operações sensíveis reais, que dependem do login |
+| AUTH-2: autenticação local segura (biometria) | L2 | Parcial | Cofre pronto (FTR-41): chave AES/GCM do Keystore que exige o usuário a cada uso e `BiometricPrompt` sempre com `CryptoObject`, com fallback para PIN/padrão no Android 11+ (`core-data/src/main/java/br/com/ftrybe/data/security/biometric/KeystoreAuthKeyStore.kt`, `core-data/src/main/java/br/com/ftrybe/data/security/biometric/BiometricPromptAuthenticator.kt`). Guardrail: `app/src/test/java/br/com/ftrybe/architecture/BiometricAuthRulesTest.kt`. Faltam uma tela que use o cofre e a validação em aparelhos reais (`docs/security/BIOMETRIC_TEST_PLAN.md`) |
+| AUTH-3: operações sensíveis com autenticação adicional | L2 | Parcial | `ConfirmSensitiveOperationUseCase` (`core-data/src/main/java/br/com/ftrybe/domain/auth/AuthenticatedVaultUseCases.kt`) pede o usuário antes da operação; o antifraude assina sinais por operação sensível (`core-network/src/main/java/br/com/ftrybe/data/antifraud/AntifraudInterceptor.kt`). Falta ligar o desafio às operações sensíveis reais, que dependem do login |
 
 ### MASVS-NETWORK: comunicação de rede
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
-| NETWORK-1: todo o tráfego protegido | L1 | Atendido | Sem texto claro, só CAs do sistema (`app/src/main/res/xml/network_security_config.xml`) e cliente único `app/src/main/java/br/com/ftrybe/data/network/SecureHttpClientFactory.kt` com TLS 1.2/1.3. Guardrail: `DataProtectionRulesTest` |
+| NETWORK-1: todo o tráfego protegido | L1 | Atendido | Sem texto claro, só CAs do sistema (`app/src/main/res/xml/network_security_config.xml`) e cliente único `core-network/src/main/java/br/com/ftrybe/data/network/SecureHttpClientFactory.kt` com TLS 1.2/1.3. Guardrail: `DataProtectionRulesTest` |
 | NETWORK-2: *pinning* de identidade dos endpoints | L2 | Pendente | Depende do host real da API e tem task própria ("Certificate pinning"). Quando existir, use pins com backup e rotação planejada; não desative a validação de certificado |
 
 ### MASVS-PLATFORM: interação com a plataforma
@@ -94,8 +94,8 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
-| RESILIENCE-1: valida a integridade da plataforma | R | Parcial | Root, debugger e emulador viram sinais ponderados (`app/src/main/java/br/com/ftrybe/domain/security/SecuritySignal.kt`); não há atestação do Play Integrity (decisão no servidor) |
-| RESILIENCE-2: anti-adulteração | R | Parcial | Verificação da assinatura do APK (`app/src/main/java/br/com/ftrybe/data/security/SignatureDetector.kt`); ativa quando `ftrybe.signing.sha256` é configurado nos builds de release |
+| RESILIENCE-1: valida a integridade da plataforma | R | Parcial | Root, debugger e emulador viram sinais ponderados (`core-data/src/main/java/br/com/ftrybe/domain/security/SecuritySignal.kt`); não há atestação do Play Integrity (decisão no servidor) |
+| RESILIENCE-2: anti-adulteração | R | Parcial | Verificação da assinatura do APK (`core-data/src/main/java/br/com/ftrybe/data/security/SignatureDetector.kt`); ativa quando `ftrybe.signing.sha256` é configurado nos builds de release |
 | RESILIENCE-3: anti-análise estática | R | Atendido | R8 em todo o código, verificado por `verifyReleaseObfuscation` e `SecurityHardeningRulesTest` (`app/src/main/keepRules/rules.keep`) |
 | RESILIENCE-4: anti-análise dinâmica | R | Parcial | Detecção de debugger/`debuggable`; sem detecção de Frida/hooks. Aceito: o risco de IP do app é baixo, e sinais nunca são decisão única |
 
@@ -106,7 +106,7 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 | PRIVACY-1: minimiza acesso a dados e recursos | P | Atendido | Só localização aproximada, sem identificadores de hardware, coleta condicionada ao consentimento (`app/src/test/java/br/com/ftrybe/architecture/AntifraudRulesTest.kt`) |
 | PRIVACY-2: impede a identificação do usuário | P | Atendido | ID do aparelho aleatório e revogável, Sentry sem usuário, IP ou screenshots (`ObservabilityRulesTest`) |
 | PRIVACY-3: transparente sobre a coleta | P | Parcial | Pedido de consentimento explícito com a finalidade. Falta o link da política de privacidade (obrigatório para a Play Store) |
-| PRIVACY-4: controle do usuário sobre os dados | P | Atendido | Revogar o consentimento no Perfil apaga o ID do aparelho (`app/src/main/java/br/com/ftrybe/domain/antifraud/AntifraudConsentUseCases.kt`) |
+| PRIVACY-4: controle do usuário sobre os dados | P | Atendido | Revogar o consentimento no Perfil apaga o ID do aparelho (`core-network/src/main/java/br/com/ftrybe/domain/antifraud/AntifraudConsentUseCases.kt`) |
 
 ## Lacunas abertas (backlog de segurança)
 

@@ -10,23 +10,25 @@ import org.junit.Test
  */
 class AntifraudRulesTest {
 
-    private val mainDir = File("src/main")
-    private val sourceRoot = File(mainDir, "java/br/com/ftrybe")
-    private val manifest get() = File(mainDir, "AndroidManifest.xml").readText()
+    /** Manifestos de todos os módulos: as permissões do antifraude vivem no `core-network` e são mescladas no app. */
+    private val manifest get() = ProjectSources.moduleDirs
+        .map { File(it, "src/main/AndroidManifest.xml") }
+        .filter { it.isFile }
+        .joinToString("\n") { it.readText() }
         .replace(Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL), "")
 
-    private fun source(path: String) = File(sourceRoot, path).readText()
+    private fun source(path: String) = ProjectSources.file(path).readText()
 
-    private fun codeOf(path: String) = File(sourceRoot, path).readLines()
+    private fun codeOf(path: String) = ProjectSources.file(path).readLines()
         .map { it.trim() }
         .filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") }
         .joinToString("\n")
 
-    private fun kotlinSources() = sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList()
+    private fun kotlinSources() = ProjectSources.kotlinSources()
 
     @Test
     fun `http client always carries the antifraud interceptor`() {
-        val modules = source("di/AppModules.kt")
+        val modules = source("core/network/di/CoreNetworkModule.kt")
         assertTrue(
             "O OkHttpClient do app deve registrar o AntifraudInterceptor",
             Regex("""SecureHttpClientFactory\.create\s*\{[^}]*AntifraudInterceptor""").containsMatchIn(modules),
@@ -63,7 +65,7 @@ class AntifraudRulesTest {
                         .containsMatchIn(it)
                 }
             }
-            .map { it.name }
+            .map { ProjectSources.describe(it) }
         assertTrue("Identificadores de hardware violam a minimização (LGPD): $violations", violations.isEmpty())
     }
 

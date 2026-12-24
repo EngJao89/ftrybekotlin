@@ -1,16 +1,12 @@
 package br.com.ftrybe.architecture
 
-import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** Garante a regra de dependência: presentation → domain ← data. */
 class DomainDependencyRulesTest {
 
-    private val sourceRoot = File("src/main/java/br/com/ftrybe")
-
-    private fun filesOf(layer: String) =
-        File(sourceRoot, layer).walkTopDown().filter { it.extension == "kt" }.toList()
+    private fun filesOf(layer: String) = ProjectSources.layer(layer)
 
     private fun assertNoImports(layer: String, forbidden: List<String>) {
         val files = filesOf(layer)
@@ -18,7 +14,7 @@ class DomainDependencyRulesTest {
         val violations = files.flatMap { file ->
             file.readLines()
                 .filter { line -> line.startsWith("import ") && forbidden.any { line.contains(it) } }
-                .map { "${file.name}: $it" }
+                .map { "${ProjectSources.describe(file)}: $it" }
         }
         assertTrue("Violações de dependência em $layer: $violations", violations.isEmpty())
     }

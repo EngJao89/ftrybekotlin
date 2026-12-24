@@ -1,0 +1,5 @@
+<resources>
+    <string name="security_warning_title">Segurança do dispositivo</string>
+    <string name="security_warning_message">Detectamos sinais de que este dispositivo ou o app foram modificados. Evite inserir dados sensíveis e use apenas a versão oficial do app.</string>
+    <string name="security_warning_confirm">Entendi</string>
+</resources>

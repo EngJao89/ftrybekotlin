@@ -1,0 +1,8 @@
+<resources>
+    <string name="explore_title">Explorar</string>
+    <string name="explore_empty">Nenhuma categoria disponível.</string>
+    <plurals name="explore_item_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d itens</item>
+    </plurals>
+</resources>

@@ -1,0 +1,4 @@
+<resources>
+    <string name="home_title">Destaques</string>
+    <string name="home_empty">Nenhum destaque por enquanto.</string>
+</resources>
