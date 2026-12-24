@@ -15,7 +15,6 @@ class SecurityGuidelinesRulesTest {
     private val rootDir = File("..")
     private val docsDir = File(rootDir, "docs/security")
     private val githubDir = File(rootDir, ".github")
-    private val sourceRoot = File("src/main/java/br/com/ftrybe")
 
     private val masvs get() = File(docsDir, "MASVS.md").readText()
 
@@ -43,7 +42,7 @@ class SecurityGuidelinesRulesTest {
             if (id == null || cells.size < 4) null else ControlRow(id, cells[1], cells[2], cells[3])
         }
 
-    private fun kotlinSources() = sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList()
+    private fun kotlinSources() = ProjectSources.kotlinSources()
 
     // --- Mapa MASVS ---------------------------------------------------------------------------------
 

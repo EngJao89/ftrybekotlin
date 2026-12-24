@@ -4,7 +4,7 @@ Design system do FTrybe (FTR-29): tema, tokens e componentes Compose reutilizáv
 montam a UI **apenas** com o que está aqui. Isso é verificado por testes (ver [Guardrails](#guardrails)).
 
 ```kotlin
-// app/build.gradle.kts
+// build.gradle.kts de um módulo (o plugin `ftrybe.android.feature` já adiciona esta dependência às features)
 implementation(project(":core-designsystem"))
 ```
 

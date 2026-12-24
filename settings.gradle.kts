@@ -1,4 +1,6 @@
 pluginManagement {
+    // Convention plugins (ftrybe.android.library, ftrybe.android.library.compose, ftrybe.android.feature).
+    includeBuild("build-logic")
     repositories {
         google {
             content {
@@ -32,5 +34,22 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "ftrybe-kotlin"
+
+// Modularização (FTR-28): app → feature-* → core-*. Regras em README ("Arquitetura modular").
 include(":app")
+
+// Núcleo compartilhado
+include(":core-common")
+include(":core-data")
 include(":core-designsystem")
+include(":core-network")
+include(":core-testing")
+include(":core-ui")
+
+// Funcionalidades (não dependem umas das outras)
+include(":feature-antifraud")
+include(":feature-explore")
+include(":feature-home")
+include(":feature-profile")
+include(":feature-security")
+include(":feature-welcome")

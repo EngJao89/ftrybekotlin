@@ -5,37 +5,4 @@
     <string name="nav_home">Início</string>
     <string name="nav_explore">Explorar</string>
     <string name="nav_profile">Perfil</string>
-
-    <!-- Início -->
-    <string name="home_title">Destaques</string>
-    <string name="home_empty">Nenhum destaque por enquanto.</string>
-
-    <!-- Explorar -->
-    <string name="explore_title">Explorar</string>
-    <string name="explore_empty">Nenhuma categoria disponível.</string>
-    <plurals name="explore_item_count">
-        <item quantity="one">%d item</item>
-        <item quantity="other">%d itens</item>
-    </plurals>
-
-    <!-- Perfil -->
-    <string name="profile_title">Perfil</string>
-    <string name="profile_empty">Perfil indisponível.</string>
-    <string name="profile_avatar_description">Avatar de %1$s</string>
-
-    <!-- Segurança -->
-    <string name="security_warning_title">Segurança do dispositivo</string>
-    <string name="security_warning_message">Detectamos sinais de que este dispositivo ou o app foram modificados. Evite inserir dados sensíveis e use apenas a versão oficial do app.</string>
-    <string name="security_warning_confirm">Entendi</string>
-
-    <!-- Antifraude (consentimento LGPD) -->
-    <string name="antifraud_consent_title">Proteção contra fraudes</string>
-    <string name="antifraud_consent_message">Para proteger sua conta, podemos usar sinais do aparelho: um identificador do app, se há VPN ativa, sua localização aproximada e o ritmo das suas ações. Eles servem apenas para prevenir fraudes, são enviados de forma assinada nas operações sensíveis e você pode revogar quando quiser no Perfil. Sem o seu consentimento, enviamos somente o estado de segurança do aparelho e o ritmo das ações.</string>
-    <string name="antifraud_consent_accept">Permitir</string>
-    <string name="antifraud_consent_decline">Não permitir</string>
-    <string name="antifraud_setting_title">Proteção contra fraudes</string>
-    <string name="antifraud_setting_granted">Você permitiu o uso de sinais do aparelho (identificador do app, VPN e localização aproximada) para prevenir fraudes.</string>
-    <string name="antifraud_setting_denied">Sem o seu consentimento, enviamos apenas o estado de segurança do aparelho e o ritmo das ações.</string>
-    <string name="antifraud_setting_grant">Permitir sinais do aparelho</string>
-    <string name="antifraud_setting_revoke">Revogar consentimento</string>
 </resources>

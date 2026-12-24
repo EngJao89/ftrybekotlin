@@ -12,12 +12,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.ftrybe.feature.explore.R
 import br.com.ftrybe.core.designsystem.component.FTrybeListItem
 import br.com.ftrybe.core.designsystem.component.FTrybeTopBar
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 import br.com.ftrybe.domain.model.Category
+import br.com.ftrybe.feature.explore.R
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
 import br.com.ftrybe.presentation.components.TestTags

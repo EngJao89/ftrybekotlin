@@ -145,11 +145,22 @@ if (isReleaseBuildRequested && expectedSigningSha256.isEmpty()) {
     )
 }
 
+// Módulos `core-*` e `feature-*` (FTR-28). Os testes de arquitetura do `:app` varrem os fontes de todos eles.
+val libraryModuleDirs: List<File> = rootDir.listFiles { file ->
+    file.isDirectory && (file.name.startsWith("core-") || file.name.startsWith("feature-"))
+}.orEmpty().sortedBy { it.name }
+
 // Os testes de arquitetura/hardening leem estes arquivos em runtime; declará-los como inputs evita
 // que o Gradle reaproveite um resultado de teste antigo (UP-TO-DATE/cache) após alterá-los.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.dir("../core-designsystem/src/main").withPathSensitivity(PathSensitivity.RELATIVE)
+    libraryModuleDirs.forEach { module ->
+        inputs.dir(module.resolve("src/main")).withPathSensitivity(PathSensitivity.RELATIVE)
+        inputs.file(module.resolve("build.gradle.kts")).withPathSensitivity(PathSensitivity.RELATIVE)
+    }
+    // ModuleDependencyRulesTest (FTR-28) lê a lista de módulos e os convention plugins.
+    inputs.file("../settings.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../build-logic/convention/src").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("build.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
     // SecurityGuidelinesRulesTest (FTR-40) lê o mapa MASVS, os checklists e os workflows.
     inputs.dir("../docs/security").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -160,6 +171,7 @@ tasks.withType<Test>().configureEach {
  * Cobertura dos testes unitários (FTR-34). O piso de 70% vale para as camadas `domain` e `presentation`;
  * composables (telas, previews) ficam de fora porque são cobertos pelos testes de UI em `androidTest`.
  * Relatório: `./gradlew koverHtmlReportDebug`; verificação: `./gradlew koverVerifyDebug` (roda no CI).
+ * O relatório é agregado entre os módulos `core-*`/`feature-*` (`kover(project(...))` em `dependencies`, FTR-28).
  */
 kover {
     reports {
@@ -220,8 +232,21 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
 }
 
 dependencies {
+    // Núcleo compartilhado (FTR-28)
+    implementation(project(":core-common"))
+    implementation(project(":core-data"))
+    implementation(project(":core-network"))
+    implementation(project(":core-ui"))
     // Design system (FTR-29): tokens, tema e componentes Compose reutilizáveis.
     implementation(project(":core-designsystem"))
+
+    // Funcionalidades (FTR-28): o :app só as compõe (navegação + Koin); elas não se conhecem.
+    implementation(project(":feature-antifraud"))
+    implementation(project(":feature-explore"))
+    implementation(project(":feature-home"))
+    implementation(project(":feature-profile"))
+    implementation(project(":feature-security"))
+    implementation(project(":feature-welcome"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
@@ -232,35 +257,25 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.ktx)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
-    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
-    // Dados locais criptografados (DataStore + Keystore) e rede restrita a TLS 1.2+ (FTR-42)
-    implementation(libs.androidx.datastore)
-    implementation(libs.okhttp)
-
-    // Chave do Keystore + autenticação biométrica com fallback (FTR-41)
-    implementation(libs.androidx.biometric)
+    // FragmentActivity: o BiometricPrompt (FTR-41) é hospedado por fragmentos.
     implementation(libs.androidx.fragment)
 
     // Injeção de dependência (Koin)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
     implementation(libs.koin.android)
-    implementation(libs.koin.compose)
-    implementation(libs.koin.compose.viewmodel)
 
-    // Crash reporting e logs estruturados (FTR-47)
-    implementation(libs.sentry.android)
+    // Cobertura agregada (Kover, FTR-34): o relatório e a verificação do :app incluem todos os módulos.
+    listOf(
+        ":core-common", ":core-data", ":core-network", ":core-ui",
+        ":feature-antifraud", ":feature-explore", ":feature-home", ":feature-profile",
+        ":feature-security", ":feature-welcome",
+    ).forEach { kover(project(it)) }
 
     testImplementation(libs.junit)
-    testImplementation(libs.kotlinx.coroutines.test)
-    testImplementation(libs.mockk)
-    testImplementation(libs.turbine)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.navigation.testing)

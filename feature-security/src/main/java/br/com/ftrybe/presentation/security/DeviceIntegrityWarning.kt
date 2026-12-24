@@ -6,10 +6,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import br.com.ftrybe.feature.security.R
 import br.com.ftrybe.core.designsystem.component.FTrybeAlertDialog
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
+import br.com.ftrybe.feature.security.R
 import br.com.ftrybe.presentation.components.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 

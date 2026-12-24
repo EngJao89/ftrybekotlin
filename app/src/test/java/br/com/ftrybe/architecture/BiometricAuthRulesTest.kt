@@ -11,17 +11,15 @@ import org.junit.Test
  */
 class BiometricAuthRulesTest {
 
-    private val sourceRoot = File("src/main/java/br/com/ftrybe")
-    private val biometricDir = File(sourceRoot, "data/security/biometric")
 
     private fun codeOf(file: File) = file.readLines()
         .map { it.trim() }
         .filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") }
         .joinToString("\n")
 
-    private fun codeOf(path: String) = codeOf(File(sourceRoot, path))
+    private fun codeOf(path: String) = codeOf(ProjectSources.file(path))
 
-    private fun kotlinSources() = sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList()
+    private fun kotlinSources() = ProjectSources.kotlinSources()
 
     @Test
     fun `the key requires user authentication on every use and is not exportable`() {
@@ -68,16 +66,15 @@ class BiometricAuthRulesTest {
     @Test
     fun `biometric prompt and crypto stay inside the biometric package`() {
         val violations = kotlinSources()
-            .filterNot { it.startsWith(biometricDir) }
+            .filterNot { "/data/security/biometric/" in it.invariantSeparatorsPath }
             .filter { codeOf(it).contains("androidx.biometric") }
-            .map { it.name }
+            .map { ProjectSources.describe(it) }
         assertTrue("androidx.biometric só pode ser usado em data/security/biometric: $violations", violations.isEmpty())
     }
 
     @Test
     fun `the domain contract does not leak crypto or platform types`() {
-        val violations = File(sourceRoot, "domain/auth").walkTopDown()
-            .filter { it.extension == "kt" }
+        val violations = ProjectSources.layer("domain/auth")
             .filter {
                 Regex("""import (javax\.crypto|java\.security|android|androidx)\.""").containsMatchIn(codeOf(it))
             }
