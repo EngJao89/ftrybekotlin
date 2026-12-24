@@ -1,0 +1,5 @@
+<resources>
+    <string name="profile_title">Perfil</string>
+    <string name="profile_empty">Perfil indisponível.</string>
+    <string name="profile_avatar_description">Avatar de %1$s</string>
+</resources>

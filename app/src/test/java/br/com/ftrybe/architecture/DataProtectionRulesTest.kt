@@ -11,12 +11,11 @@ import org.junit.Test
 class DataProtectionRulesTest {
 
     private val mainDir = File("src/main")
-    private val sourceRoot = File(mainDir, "java/br/com/ftrybe")
     private val manifest get() = File(mainDir, "AndroidManifest.xml").readText()
     private fun xml(name: String) = File(mainDir, "res/xml/$name.xml").readText()
         .replace(Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL), "")
 
-    private fun kotlinSources() = sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList()
+    private fun kotlinSources() = ProjectSources.kotlinSources()
 
     private fun codeLines(file: File) = file.readLines()
         .map { it.trim() }
@@ -25,7 +24,7 @@ class DataProtectionRulesTest {
     private fun assertNoMatch(description: String, regex: Regex, allowedFiles: Set<String> = emptySet()) {
         val violations = kotlinSources()
             .filter { it.name !in allowedFiles }
-            .flatMap { file -> codeLines(file).filter { regex.containsMatchIn(it) }.map { "${file.name}: $it" } }
+            .flatMap { file -> codeLines(file).filter { regex.containsMatchIn(it) }.map { "${ProjectSources.describe(file)}: $it" } }
         assertTrue("$description: $violations", violations.isEmpty())
     }
 
@@ -79,16 +78,16 @@ class DataProtectionRulesTest {
 
     @Test
     fun `secure store keeps AES-GCM with Keystore key`() {
-        val cipher = File(sourceRoot, "data/security/crypto/AesGcmDataCipher.kt").readText()
+        val cipher = ProjectSources.file("data/security/crypto/AesGcmDataCipher.kt").readText()
         assertTrue(cipher.contains("AES/GCM/NoPadding"))
-        val keys = File(sourceRoot, "data/security/crypto/KeystoreKeyProvider.kt").readText()
+        val keys = ProjectSources.file("data/security/crypto/KeystoreKeyProvider.kt").readText()
         assertTrue(keys.contains("AndroidKeyStore") && keys.contains("setRandomizedEncryptionRequired(true)"))
-        val serializer = File(sourceRoot, "data/storage/EncryptedSecureStoreSerializer.kt").readText()
+        val serializer = ProjectSources.file("data/storage/EncryptedSecureStoreSerializer.kt").readText()
         assertTrue(
             "O serializer deve criptografar ao gravar e descriptografar ao ler",
             serializer.contains("cipher.encrypt(") && serializer.contains("cipher.decrypt("),
         )
-        val modules = File(sourceRoot, "di/AppModules.kt").readText()
+        val modules = ProjectSources.file("core/data/di/CoreDataModule.kt").readText()
         assertTrue(
             "O DI deve usar a chave do Keystore e o serializer criptografado",
             modules.contains("KeystoreKeyProvider()") && modules.contains("EncryptedSecureStoreSerializer("),

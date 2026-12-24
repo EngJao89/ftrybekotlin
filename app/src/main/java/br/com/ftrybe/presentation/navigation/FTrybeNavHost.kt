@@ -7,6 +7,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navDeepLink
+import br.com.ftrybe.presentation.antifraud.AntifraudConsentSettingRoute
 import br.com.ftrybe.presentation.explore.ExploreRoute
 import br.com.ftrybe.presentation.home.HomeRoute
 import br.com.ftrybe.presentation.profile.ProfileRoute
@@ -36,7 +37,8 @@ fun FTrybeNavHost(
         composable<AppRoute.Profile>(
             deepLinks = listOf(navDeepLink<AppRoute.Profile>(basePath = AppDeepLinks.PROFILE)),
         ) {
-            ProfileRoute()
+            // O perfil não conhece a feature de antifraude: o :app injeta o consentimento (FTR-46) no slot.
+            ProfileRoute(privacySection = { AntifraudConsentSettingRoute() })
         }
     }
 }

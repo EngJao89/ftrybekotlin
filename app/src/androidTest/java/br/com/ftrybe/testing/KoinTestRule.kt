@@ -2,9 +2,13 @@ package br.com.ftrybe.testing
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import br.com.ftrybe.core.common.di.coreCommonModule
+import br.com.ftrybe.core.data.di.coreDataDomainModule
+import br.com.ftrybe.core.network.di.coreNetworkDomainModule
 import br.com.ftrybe.di.appModules
-import br.com.ftrybe.di.domainModule
-import br.com.ftrybe.di.presentationModule
+import br.com.ftrybe.di.featureModules
+import br.com.ftrybe.domain.antifraud.AntifraudConsentRepository
+import br.com.ftrybe.domain.antifraud.DeviceIdProvider
 import br.com.ftrybe.domain.repository.CategoryRepository
 import br.com.ftrybe.domain.repository.HighlightRepository
 import br.com.ftrybe.domain.repository.ProfileRepository
@@ -31,15 +35,21 @@ class KoinTestRule(val environment: TestEnvironment = TestEnvironment()) : TestW
         stopKoin()
         startKoin {
             androidContext(context)
+            // Casos de uso e ViewModels reais; a infraestrutura vem dos fakes, declarados por último para
+            // substituir os repositórios das features (o Koin aceita sobrescrita; vale a última definição).
             modules(
+                coreCommonModule,
+                coreDataDomainModule,
+                coreNetworkDomainModule,
+                *featureModules.toTypedArray(),
                 module {
                     single<HighlightRepository> { environment.highlights }
                     single<CategoryRepository> { environment.categories }
                     single<ProfileRepository> { environment.profile }
                     single<DeviceIntegrityChecker> { environment.integrity }
+                    single<AntifraudConsentRepository> { environment.consent }
+                    single<DeviceIdProvider> { environment.deviceIds }
                 },
-                domainModule,
-                presentationModule,
             )
         }
     }

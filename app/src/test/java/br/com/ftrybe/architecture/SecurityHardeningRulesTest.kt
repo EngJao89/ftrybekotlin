@@ -16,14 +16,13 @@ class SecurityHardeningRulesTest {
 
     private val moduleDir = File(".")
     private val mainDir = File(moduleDir, "src/main")
-    private val sourceRoot = File(mainDir, "java/br/com/ftrybe")
     private val buildScript get() = File(moduleDir, "build.gradle.kts").readText()
     private val manifest get() = File(mainDir, "AndroidManifest.xml").readText()
     private val keepRules
         get() = mainDir.resolve("keepRules").walkTopDown()
             .filter { it.isFile }.joinToString("\n") { it.readText() }
 
-    private fun kotlinSources() = sourceRoot.walkTopDown().filter { it.extension == "kt" }.toList()
+    private fun kotlinSources() = ProjectSources.kotlinSources()
 
     private fun releaseBlock(): String {
         val script = buildScript
@@ -126,7 +125,7 @@ class SecurityHardeningRulesTest {
 
     @Test
     fun `every AppRoute is registered in AppRoute all`() {
-        val declared = File(sourceRoot, "presentation/navigation/AppRoute.kt").readLines()
+        val declared = ProjectSources.file("presentation/navigation/AppRoute.kt").readLines()
             .count { Regex("""^\s*data (object|class) \w+.*:\s*AppRoute\b""").containsMatchIn(it) }
         assertEquals("Registre a nova rota em AppRoute.all", declared, AppRoute.all.size)
     }
@@ -138,7 +137,7 @@ class SecurityHardeningRulesTest {
 
     @Test
     fun `MainRoute applies SecureWindow based on the route`() {
-        val main = File(sourceRoot, "presentation/main/MainScreen.kt").readText()
+        val main = ProjectSources.file("presentation/main/MainScreen.kt").readText()
         assertTrue(main.contains("SecureWindow(") && main.contains("requiresSecureScreen"))
     }
 
@@ -146,7 +145,7 @@ class SecurityHardeningRulesTest {
 
     @Test
     fun `device integrity detectors stay registered`() {
-        val checker = File(sourceRoot, "data/security/AndroidDeviceIntegrityChecker.kt").readText()
+        val checker = ProjectSources.file("data/security/AndroidDeviceIntegrityChecker.kt").readText()
         listOf("RootDetector(", "DebugDetector(", "EmulatorDetector(", "SignatureDetector(").forEach {
             assertTrue("$it deve estar registrado em AndroidDeviceIntegrityChecker.create", checker.contains(it))
         }
@@ -155,7 +154,7 @@ class SecurityHardeningRulesTest {
 
     @Test
     fun `integrity warning is shown from MainActivity`() {
-        val activity = File(sourceRoot, "MainActivity.kt").readText()
+        val activity = ProjectSources.file("MainActivity.kt").readText()
         assertTrue(activity.contains("DeviceIntegrityWarningRoute()"))
     }
 }

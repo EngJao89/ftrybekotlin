@@ -47,9 +47,9 @@ jobs:
         with:
           name: reports
           path: |
-            app/build/reports/lint-results-*.html
-            app/build/reports/tests/
-            app/build/reports/ktlint/
+            **/build/reports/lint-results-*.html
+            **/build/reports/tests/
+            **/build/reports/ktlint/
             app/build/reports/kover/
           if-no-files-found: ignore
       - name: Archive R8 mapping
@@ -90,4 +90,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ui-test-reports
-          path: app/build/reports/androidTests/
+          path: |
+            app/build/reports/androidTests/
+            core-designsystem/build/reports/androidTests/

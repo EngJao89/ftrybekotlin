@@ -31,7 +31,7 @@ Não há product flavors por enquanto; serão adicionados se necessário.
 ./gradlew assembleDebug        # gera o APK de debug
 ./gradlew installDebug         # instala em emulador/dispositivo conectado
 ./gradlew test                 # testes unitários
-./gradlew koverHtmlReportDebug # relatório de cobertura (app/build/reports/kover/htmlDebug); `koverVerifyDebug` aplica o mínimo
+./gradlew koverHtmlReportDebug # relatório de cobertura agregado de todos os módulos (app/build/reports/kover/htmlDebug); `koverVerifyDebug` aplica o mínimo
 ./gradlew connectedDebugAndroidTest   # testes de UI (Compose) em emulador/dispositivo conectado
 ./gradlew ktlintCheck          # estilo de código (ktlint); `ktlintFormat` corrige automaticamente
 ./gradlew lint                 # Android Lint
@@ -41,15 +41,15 @@ Ou abra o projeto no Android Studio e execute a configuração `app`.
 
 ## Testes unitários (ViewModels e UseCases)
 
-Ficam em `app/src/test` e rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Turbine e `kotlinx-coroutines-test`.
+Ficam em `src/test` de cada módulo (os de arquitetura em `app/src/test`) e rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Turbine e `kotlinx-coroutines-test`.
 
 - **UseCases** (`domain/usecase/*Test`, `domain/security/EvaluateDeviceIntegrityUseCaseTest`): repositórios
   mockados com MockK (`coEvery`/`coVerify`), cobrindo sucesso, erro e casos de borda (lista vazia, sem cache,
   cancelamento).
 - **ViewModels** (`presentation/*/*ViewModelTest`): use cases reais sobre fakes de repositório
-  (`testing/Fakes.kt`, dados sintéticos em `TestData`). Estados e efeitos são observados com Turbine
+  (`testing/Fakes.kt` de cada módulo, dados sintéticos em `TestData`). Estados e efeitos são observados com Turbine
   (`uiState.test { awaitItem() }`, `effects.test { ... }`), incluindo os intermediários (`Loading`).
-- **`MainDispatcherRule`** (`testing/MainDispatcherRule.kt`): troca `Dispatchers.Main` por um
+- **`MainDispatcherRule`** (`core-testing`, `testing/MainDispatcherRule.kt`): troca `Dispatchers.Main` por um
   `StandardTestDispatcher`. Use com `@get:Rule` em todo teste de ViewModel; dentro de `runTest`, avance as
   corrotinas com `advanceUntilIdle()` ou suspendendo em `awaitItem()`.
 - **Cobertura** (Kover): mínimo de 70% de linhas em `domain` e `presentation`, verificado por
@@ -58,7 +58,7 @@ Ficam em `app/src/test` e rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Tur
 
 ## Testes de UI (Compose Testing)
 
-Os testes instrumentados ficam em `app/src/androidTest` e usam `ComposeTestRule` (`ui-test-junit4`):
+Os testes instrumentados do app ficam em `app/src/androidTest` (o design system tem os seus em `core-designsystem`) e usam `ComposeTestRule` (`ui-test-junit4`):
 
 - **Telas isoladas** (`HomeScreenTest`, `ExploreScreenTest`, `ProfileScreenTest`, `DeviceIntegrityWarningTest`):
   renderizam a tela sem estado com cada `LoadState` (loading, sucesso, vazio, erro + retry).
@@ -66,7 +66,7 @@ Os testes instrumentados ficam em `app/src/androidTest` e usam `ComposeTestRule`
   nova tentativa e aviso de integridade, com ViewModels/use cases reais.
 - **Injeção de fakes**: o app usa Koin (não Hilt), então `KoinTestRule` reinicia o Koin com repositórios fake
   (`testing/TestFakes.kt`), sem rede, Keystore ou DataStore. Os dados são sintéticos; nunca use dados reais.
-- **`testTag`s**: identificadores estáveis centralizados em `presentation/components/TestTags.kt`. Prefira-os
+- **`testTag`s**: identificadores estáveis centralizados em `core-ui` (`presentation/components/TestTags.kt`). Prefira-os
   a textos para evitar testes frágeis; tags nunca carregam dados do usuário.
 - **CI**: o job `ui-tests` de `.github/workflows/android-ci.yml` roda `connectedDebugAndroidTest` em um
   emulador (API 34, animações desativadas).
@@ -128,32 +128,61 @@ publicação no Play Console precisa ser feita manualmente; o upload automático
 
 ## Arquitetura
 
-MVVM + Clean Architecture no módulo `app`, separada por pacotes em `br.com.ftrybe`. A UI compartilhada
-(tema, tokens e componentes) fica no módulo `core-designsystem` (ver [Design system](#design-system)).
+MVVM + Clean Architecture, modularizada (FTR-28) em `app`, `core-*` e `feature-*`. O pacote Kotlin continua
+`br.com.ftrybe` em todos os módulos e as camadas seguem separadas por pacote (`domain`, `data`, `presentation`).
+
+```
+:app ──► :feature-*  ──► :core-ui ─► :core-designsystem
+  │          │               └──────► :core-common
+  │          ├──► :core-data ───────► :core-common
+  │          └──► :core-network ────► :core-data, :core-common
+  └──► (também enxerga todos os :core-*)          :core-testing (só testImplementation)
+```
 
 | Módulo | Conteúdo |
 | --- | --- |
-| `:app` | Features (domain/data/presentation), DI, navegação e `MainActivity` |
-| `:core-designsystem` | `FTrybeTheme`, tokens e componentes Compose `FTrybe*` com previews |
+| `:app` | Raiz de composição: `MainActivity`, `FTrybeApplication`, navegação (`AppRoute`, `FTrybeNavHost`, `MainScreen`), `di/AppModules.kt` (junta os módulos Koin), manifesto, R8 e assinatura. Testes de arquitetura |
+| `:core-common` | Logs estruturados e crash reporting (`AppLogger`, Sentry), `runCatchingCancellable`, `IoDispatcher` |
+| `:core-ui` | Base de apresentação: `BaseViewModel`, `LoadState`, `UiContract`, `LoadStateContent`, `ObserveEffects`, `TestTags` |
+| `:core-data` | Armazenamento criptografado (`SecureStorage`, DataStore + Keystore), criptografia, integridade do aparelho (root/debug/emulador/assinatura) e cofre biométrico (`domain/auth`) |
+| `:core-network` | `SecureHttpClientFactory` (TLS 1.2+) e antifraude (sinais assinados, consentimento, `AntifraudInterceptor`) |
+| `:core-designsystem` | `FTrybeTheme`, tokens e componentes Compose `FTrybe*` com previews (ver [Design system](#design-system)) |
+| `:core-testing` | Utilitários de teste compartilhados (`MainDispatcherRule`) |
+| `:feature-welcome`, `:feature-home`, `:feature-explore`, `:feature-profile` | Cada uma com seu `domain`, `data` e `presentation`, strings e módulo Koin (`feature<Nome>Module`) |
+| `:feature-security` | Aviso de integridade do aparelho (`DeviceIntegrityWarning`) e `SecureWindow` (`FLAG_SECURE`) |
+| `:feature-antifraud` | Consentimento antifraude (LGPD): diálogo e configuração no Perfil |
 
+### Regras entre módulos (`ModuleDependencyRulesTest`)
 
-```
-br.com.ftrybe
-├── domain/                 # Kotlin puro (sem Android, sem data)
-│   ├── model/              # Entidades de domínio
-│   ├── repository/         # Interfaces (contratos) dos repositórios
-│   └── usecase/            # Casos de uso
-├── data/                   # Implementa os contratos do domain
-│   ├── datasource/         # Fontes de dados (local/remota)
-│   ├── model/              # DTOs/entidades + mappers para o domain
-│   └── repository/         # Implementações dos repositórios
-├── presentation/           # UI (Compose) + ViewModels
-│   ├── base/               # BaseViewModel, UiState, UiEvent, UiEffect
-│   └── <feature>/          # Screen, ViewModel e contrato (State/Event/Effect)
-├── di/                     # Módulos do Koin
-├── FTrybeApplication.kt    # Inicializa o Koin
-└── MainActivity.kt
-```
+- **Features não dependem umas das outras.** O que for compartilhado sobe para um `core-*`; a composição
+  acontece no `:app`. Exemplo: o `ProfileRoute` expõe o slot `privacySection`, que o `FTrybeNavHost` preenche
+  com o consentimento antifraude.
+- `core-*` nunca dependem de `feature-*` nem do `:app`, e respeitam a matriz do teste (`core-network` → `core-data`
+  → `core-common`; sem ciclos). Só o `:app` é `application`.
+- SDKs sensíveis ficam isolados: Sentry em `core-common`, `androidx.biometric`/DataStore em `core-data`, OkHttp em
+  `core-network` (reforça as regras de segurança do projeto).
+- Cada módulo expõe seu módulo Koin (`coreDataModule`, `coreNetworkModule`, `featureHomeModule`...); o `:app`
+  apenas os lista em `appModules`. Casos de uso ficam em módulos `...DomainModule` para os testes de UI
+  trocarem só a infraestrutura por fakes.
+- As regras de segurança/arquitetura (`architecture/*RulesTest`) varrem os fontes de **todos** os módulos
+  (`ProjectSources`); o `core-designsystem` tem regras próprias.
+
+### Build: convention plugins e version catalog
+
+Versões em `gradle/libs.versions.toml`; a configuração comum dos módulos fica em `build-logic/convention`:
+
+| Plugin | O que faz |
+| --- | --- |
+| `ftrybe.android.library` | AGP library, SDKs (`compileSdk 37`, `minSdk 26`), Java 11, ktlint, Kover e dependências de teste unitário |
+| `ftrybe.android.library.compose` | O anterior + Jetpack Compose |
+| `ftrybe.android.feature` | O anterior + `core-common`, `core-ui`, `core-designsystem`, Koin, lifecycle e corrotinas |
+
+Um módulo novo precisa só do plugin, do `namespace` e de suas dependências específicas, e de `include(":nome")` no
+`settings.gradle.kts`. A cobertura (Kover) é agregada no `:app` (`kover(project(...))` em `app/build.gradle.kts`):
+inclua nele o módulo novo.
+
+O build incremental e o cache de configuração/build ficam ativos (`gradle.properties`); alterar uma feature só
+recompila ela e o `:app`.
 
 ### Regra de dependência
 
@@ -185,8 +214,9 @@ O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (
 
 ### Injeção de dependência
 
-Koin (sem geração de código), módulos em `di/AppModules.kt`: `coreModule`, `dataModule`,
-`domainModule` e `presentationModule`.
+Koin (sem geração de código). Cada módulo Gradle declara o seu módulo Koin (`core-common`: `coreCommonModule`;
+`core-data`: `coreDataModule(...)`/`coreDataDomainModule`; `core-network`: `coreNetworkModule`/`coreNetworkDomainModule`;
+features: `feature<Nome>Module`) e o `:app` os junta em `di/AppModules.kt` (`appModules`).
 
 ### Feature de exemplo: `welcome`
 
@@ -195,11 +225,16 @@ Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `Welc
 
 ### Como criar uma nova feature
 
-1. `domain`: modelo, interface do repositório e use case.
-2. `data`: DTO + mapper, data source e implementação do repositório.
-3. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen
+1. Crie o módulo `feature-<nome>` (`plugins { id("ftrybe.android.feature") }` + `namespace`), inclua-o no
+   `settings.gradle.kts`, em `app/build.gradle.kts` (`implementation` e `kover(project(...))`).
+2. `domain`: modelo, interface do repositório e use case.
+3. `data`: DTO + mapper, data source e implementação do repositório.
+4. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen
    montada só com componentes do `core-designsystem` e `@FTrybePreviews` (loading, erro, vazio, conteúdo).
-4. `di`: registrar as dependências nos módulos.
+   Strings no `res/values/strings.xml` do módulo (`R` próprio: `br.com.ftrybe.feature.<nome>.R`).
+5. `feature/<nome>/di/Feature<Nome>Module.kt`: módulo Koin da feature, listado em `featureModules` (`AppModules.kt`).
+6. Rota em `AppRoute`/`FTrybeNavHost` no `:app`. Se precisar de algo de outra feature, receba por parâmetro
+   (slot/lambda) preenchido no `:app`.
 
 ## Tema e navegação (Compose)
 
@@ -282,6 +317,35 @@ apksigner verify --print-certs app-release.apk | grep SHA-256
 > Apps distribuídos pela Play Store com Play App Signing são reassinados pelo Google: use o certificado de
 > assinatura do app exibido no Play Console. Builds de debug usam a chave de debug local; deixe o valor vazio nelas.
 
+### Diretrizes OWASP MASVS (FTR-40)
+
+O nível de segurança do app é definido pelo [OWASP MASVS v2](https://mas.owasp.org/MASVS/): perfil **L2**
+(defesa em profundidade), com os controles de Resiliência (R) e Privacidade (P) acompanhados. Tudo vive em
+[`docs/security`](docs/security):
+
+| Documento | Para quê |
+| --- | --- |
+| [`MASVS.md`](docs/security/MASVS.md) | Perfil escolhido e por quê, mapa de requisitos por categoria (storage, crypto, auth, network, platform, code, resilience, privacy) com status, evidência e lacunas abertas, e os achados aceitos do MobSF |
+| [`CHECKLIST_PR.md`](docs/security/CHECKLIST_PR.md) | Checklist de segurança por PR (versão resumida em `.github/pull_request_template.md`, exibida em todo PR) |
+| [`CHECKLIST_RELEASE.md`](docs/security/CHECKLIST_RELEASE.md) | Checklist por release, repetido no template para PRs `develop` -> `main` |
+
+- **Análise estática (MobSF)**: o workflow `mobsf.yml` roda em todo PR e em pushes de `main`/`develop`: gera o APK de
+  release, analisa num contêiner (imagem fixada por digest), publica o relatório (`mobsf-report`) e um resumo no
+  job. O gate usa a variável de repositório `MOBSF_MAX_HIGH`: vazia, só informa; com um número (ex.: `0`),
+  reprova se houver mais achados de severidade alta. Para rodar localmente:
+
+  ```bash
+  ./gradlew assembleRelease
+  docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY=local-key opensecurity/mobile-security-framework-mobsf
+  MOBSF_API_KEY=local-key .github/scripts/mobsf-scan.sh app/build/outputs/apk/release/app-release-unsigned.apk mobsf-out
+  ```
+
+- **Dependências**: o Dependabot (`.github/dependabot.yml`) abre PRs semanais (Gradle e GitHub Actions) para `develop`.
+- **Guardrail**: `SecurityGuidelinesRulesTest` exige que o mapa cubra os 24 controles do MASVS, que as evidências
+  citadas existam, que os checklists e o template de PR estejam versionados e linkados e que o MobSF siga no CI.
+- **Rotina**: mudou algo de segurança (permissão, rota, dependência, criptografia, rede)? Atualize o controle afetado
+  em `docs/security/MASVS.md` no mesmo PR.
+
 ## Criptografia de dados locais e em trânsito
 
 Implementado em FTR-42. Verificado por `DataProtectionRulesTest` (roda em `./gradlew test`).
@@ -338,3 +402,105 @@ SENTRY_DSN=... SENTRY_AUTH_TOKEN=... ./gradlew assembleRelease   # CI de release
 - Não use o SDK do Sentry fora de `core/logging` (o teste falha) nem na camada `domain`.
 - Traces: 100% em debug e 10% em release (`SentryCrashReporter`). Sem Session Replay (telas com `FLAG_SECURE`).
 - Em produção, ative "Prevent Storing of IP Addresses" no projeto Sentry para não guardar a geolocalização por IP.
+
+## Antifraude: sinais de dispositivo e comportamento
+
+Implementado em FTR-46. O app **coleta e assina** sinais e os envia nas requisições sensíveis; o motor antifraude do
+backend **decide**. O cliente nunca bloqueia nem altera o resultado de uma chamada com base nos sinais.
+Guardrails em `AntifraudRulesTest` e nos testes de `domain/antifraud`, `data/antifraud` e `presentation/antifraud`.
+
+| Sinal | Origem | Consentimento? |
+| --- | --- | --- |
+| Integridade: risco agregado e sinais (root, debug, emulador, assinatura) + `rooted` | `EvaluateDeviceIntegrityUseCase` (FTR-45) | Não (estado do app, não identifica ninguém) |
+| Velocidade de ações: nº de ações sensíveis na janela de 60 s e tempo desde a anterior | `ActionVelocityTracker` (em memória) | Não |
+| ID do dispositivo | UUID aleatório do app em `SecureStorage` (`SecureStorageDeviceIdProvider`); **não** usa `ANDROID_ID`/IMEI/serial | Sim |
+| VPN ativa | `AndroidNetworkSignalSource` (`TRANSPORT_VPN`) | Sim |
+| Localização aproximada | `AndroidLocationSource`: última posição conhecida, arredondada a ~11 km, sem pedir atualizações | Sim (+ permissão `ACCESS_COARSE_LOCATION`) |
+
+### Como os sinais chegam ao servidor
+
+1. Marque a requisição como sensível: `Request.Builder().url(...).sensitiveAction(SensitiveAction.LOGIN)`
+   (`LOGIN`, `SIGN_UP`, `PASSWORD_RESET`, `PROFILE_UPDATE`, `PAYMENT`; adicione outras em `SensitiveAction`).
+2. O `AntifraudInterceptor` (registrado no único `OkHttpClient` do app) coleta os sinais
+   (`CollectAntifraudSignalsUseCase`), monta o payload JSON e o assina com **ECDSA P-256/SHA-256**, usando uma chave
+   privada não exportável no Android Keystore (`KeystoreSigningKeyProvider`). Requisições não marcadas passam intactas.
+3. Cabeçalhos enviados (`AntifraudHeaders`):
+
+| Cabeçalho | Conteúdo |
+| --- | --- |
+| `X-FTrybe-Signals` | Payload JSON UTF-8 em base64url sem padding |
+| `X-FTrybe-Signature` | Assinatura ECDSA (DER) dos **bytes decodificados** do payload, em base64url |
+| `X-FTrybe-Key-Id` | 16 primeiros hex do SHA-256 da chave pública (X.509) |
+
+Payload (`version` 1): `action`, `timestampMillis`, `nonce`, `request` (`method`, `host`, `path`, `bodySha256`),
+`consent`, `device` (`id`, `rooted`, `integrityRisk`, `integritySignals`, `vpn`), `location` (`latitude`,
+`longitude`) e `behavior` (`actionsInWindow`, `windowSeconds`, `millisSincePreviousAction`). Campos sem consentimento
+ou indisponíveis vão como `null`.
+
+### Contrato com o backend (integração com o motor antifraude)
+
+O servidor deve: localizar a chave pública pelo `Key-Id` (registrada previamente; o app a expõe em
+`PayloadSigner.publicKey()`, e o registro automático/atestação da chave fica para quando houver API), verificar a assinatura, conferir `request` com a
+requisição recebida (impede reaproveitar sinais em outra chamada), rejeitar `timestampMillis` fora de uma tolerância
+curta e `nonce` repetido (anti-replay) e então decidir (permitir, desafiar ou negar). **Ausência de cabeçalhos ou
+assinatura inválida deve ser tratada como risco**: o app falha aberto (se coletar/assinar falhar, a requisição segue
+sem os cabeçalhos) para nunca bloquear o usuário por defeito do cliente. Cabeçalhos `X-FTrybe-*` vindos de fora do
+interceptor são sempre descartados.
+
+### LGPD: consentimento e minimização
+
+- Na primeira abertura o app pergunta (`AntifraudConsentRoute`, finalidade: prevenção a fraudes). A decisão é guardada
+  criptografada (`SecureStorageAntifraudConsentRepository`) e pode ser mudada a qualquer momento no **Perfil**
+  (`AntifraudConsentSetting`). Ao aceitar, o app também pede a permissão de localização aproximada (opcional).
+- **Sem consentimento** (ou indecisão) ID do aparelho, VPN e localização nem chegam a ser consultados
+  (`CollectAntifraudSignalsUseCase`); seguem só integridade e ritmo de ações.
+- **Revogar** apaga o ID do aparelho (`SetAntifraudConsentUseCase`); um novo consentimento gera outro ID.
+- Só localização aproximada (nunca `ACCESS_FINE_LOCATION` nem em segundo plano) e nada de identificadores de hardware:
+  o `AntifraudRulesTest` falha se isso mudar. Sinais não são registrados em logs.
+
+### Como usar / evoluir
+
+- **Nova chamada sensível**: use `sensitiveAction(...)` no request; não monte cabeçalhos antifraude à mão.
+- **Novo sinal**: acrescente-o a `AntifraudSignals` (domain), colete-o em `CollectAntifraudSignalsUseCase` (com
+  consentimento se identificar a pessoa/aparelho), serialize-o em `AntifraudEnvelope.kt` (incremente `version` se mudar
+  o contrato) e cubra com testes. Sinais de integridade continuam em `SecuritySignal` (ver "Segurança").
+- Ainda não há API real nem `INTERNET` no manifesto: a permissão e o `sensitiveAction` entram junto com a primeira
+  chamada de login/pagamento. Ao ter backend, registre a chave pública do app e valide o contrato acima.
+
+## Keystore e autenticação biométrica
+
+Implementado em FTR-41. É a infraestrutura para proteger segredos (token, chave de sessão) e operações sensíveis
+com o usuário presente. Guardrails em `BiometricAuthRulesTest`; roteiro de testes em aparelho em
+`docs/security/BIOMETRIC_TEST_PLAN.md`.
+
+- **Chave** (`KeystoreAuthKeyStore`): AES-256/GCM no Android Keystore, **não exportável** (nunca sai do Keystore),
+  em StrongBox quando o aparelho tem (com retorno ao TEE). Exige autenticação do usuário **a cada uso**
+  (`setUserAuthenticationRequired(true)`, validade 0) e é invalidada se uma nova biometria for cadastrada.
+- **Diálogo** (`BiometricPromptAuthenticator`): `BiometricPrompt` sempre com `CryptoObject`: a biometria é vinculada à
+  operação criptográfica, não é só um "ok" que um hook poderia forjar.
+- **Fallback**: Android 11+ aceita biometria forte **ou** PIN/padrão/senha. Android 8-10 só aceita biometria forte
+  (limitação do sistema: não há credencial do aparelho com `CryptoObject` antes da API 30); sem biometria cadastrada
+  o cofre responde `Unavailable` e a feature decide a alternativa.
+- **Mudança de biometria/bloqueio**: a chave é invalidada. O cofre apaga chave e segredos (inúteis sem ela) e responde
+  `KeyInvalidated`: peça nova autenticação ao usuário e grave de novo.
+
+### Como usar
+
+Injete os use cases de `domain/auth` (nunca `androidx.biometric` direto; o guardrail falha):
+
+```kotlin
+val prompt = AuthPrompt(title = stringResource(R.string.confirm), cancelLabel = stringResource(R.string.cancel))
+protectSecret("refresh_token", token, prompt)          // VaultResult<Unit>
+when (val r = revealSecret("refresh_token", prompt)) { // VaultResult<ByteArray>
+    is VaultResult.Success -> use(r.value)             // zere o array depois de usar
+    VaultResult.KeyInvalidated -> promptLoginAgain()
+    VaultResult.Cancelled, VaultResult.LockedOut, is VaultResult.Unavailable, VaultResult.NotFound, VaultResult.Failed -> Unit
+}
+confirmSensitiveOperation(prompt)                       // passo extra antes de uma operação sensível (AUTH-3)
+```
+
+- Nomes de segredo: `[A-Za-z0-9._-]{1,64}`. Os blobs já cifrados ficam no `SecureStorage` (dupla camada).
+- O diálogo precisa de uma Activity visível: a `MainActivity` é `FragmentActivity` e o `CurrentActivityProvider`
+  a acompanha. Em segundo plano o resultado é `Failed`.
+- Ainda **nenhuma tela usa o cofre** (o app não tem login). A primeira feature que o use deve incluir os textos do
+  diálogo em `strings.xml`, tratar todos os `VaultResult` e atualizar `docs/security/MASVS.md` (AUTH-1/2/3).

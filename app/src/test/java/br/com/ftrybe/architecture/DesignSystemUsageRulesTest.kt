@@ -11,14 +11,11 @@ import org.junit.Test
  */
 class DesignSystemUsageRulesTest {
 
-    private val sourceRoot = File("src/main/java/br/com/ftrybe")
-
-    private fun uiSources() = sourceRoot.walkTopDown()
-        .filter { it.extension == "kt" && "androidx.compose" in it.readText() }
-        .toList()
+    private fun uiSources() = ProjectSources.kotlinSources()
+        .filter { "androidx.compose" in it.readText() }
 
     private fun violations(predicate: (String) -> Boolean) = uiSources().flatMap { file ->
-        file.readLines().filter(predicate).map { "${file.relativeTo(sourceRoot)}: ${it.trim()}" }
+        file.readLines().filter(predicate).map { "${ProjectSources.describe(file)}: ${it.trim()}" }
     }
 
     @Test
@@ -49,7 +46,7 @@ class DesignSystemUsageRulesTest {
     fun `legacy app theme package is not used`() {
         assertTrue(
             "O tema vive em core-designsystem; não recrie ui/theme no app",
-            !File(sourceRoot, "ui/theme").exists(),
+            ProjectSources.sourceRoots.none { File(it, "ui/theme").exists() },
         )
         val found = violations { "br.com.ftrybe.ui.theme" in it }
         assertTrue("Importe br.com.ftrybe.core.designsystem.theme: $found", found.isEmpty())
@@ -63,7 +60,7 @@ class DesignSystemUsageRulesTest {
         val screensWithoutPreview = uiSources()
             .filter { SCREEN_FUNCTION.containsMatchIn(it.readText()) }
             .filterNot { "@FTrybePreviews" in it.readText() }
-            .map { it.relativeTo(sourceRoot).path }
+            .map { ProjectSources.describe(it) }
         assertTrue("Toda *Screen precisa de @FTrybePreviews: $screensWithoutPreview", screensWithoutPreview.isEmpty())
     }
 
