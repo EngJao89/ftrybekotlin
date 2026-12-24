@@ -243,6 +243,10 @@ dependencies {
     implementation(libs.androidx.datastore)
     implementation(libs.okhttp)
 
+    // Chave do Keystore + autenticação biométrica com fallback (FTR-41)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.fragment)
+
     // Injeção de dependência (Koin)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)

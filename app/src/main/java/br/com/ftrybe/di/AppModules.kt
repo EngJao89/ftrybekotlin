@@ -29,6 +29,16 @@ import br.com.ftrybe.data.repository.HighlightRepositoryImpl
 import br.com.ftrybe.data.repository.ProfileRepositoryImpl
 import br.com.ftrybe.data.repository.WelcomeRepositoryImpl
 import br.com.ftrybe.data.security.AndroidDeviceIntegrityChecker
+import br.com.ftrybe.data.security.biometric.AndroidBiometricAvailabilityChecker
+import br.com.ftrybe.data.security.biometric.AuthKeyStore
+import br.com.ftrybe.data.security.biometric.BiometricAvailabilityChecker
+import br.com.ftrybe.data.security.biometric.BiometricPromptAuthenticator
+import br.com.ftrybe.data.security.biometric.CipherAuthenticator
+import br.com.ftrybe.data.security.biometric.CurrentActivityProvider
+import br.com.ftrybe.data.security.biometric.KeystoreAuthKeyStore
+import br.com.ftrybe.data.security.biometric.KeystoreAuthenticatedVault
+import br.com.ftrybe.data.security.biometric.ProtectedBlobStore
+import br.com.ftrybe.data.security.biometric.SecureStorageBlobStore
 import br.com.ftrybe.data.security.crypto.AesGcmDataCipher
 import br.com.ftrybe.data.security.crypto.DataCipher
 import br.com.ftrybe.data.security.crypto.KeystoreKeyProvider
@@ -44,6 +54,12 @@ import br.com.ftrybe.domain.antifraud.NetworkSignalSource
 import br.com.ftrybe.domain.antifraud.ObserveAntifraudConsentUseCase
 import br.com.ftrybe.domain.antifraud.SetAntifraudConsentUseCase
 import br.com.ftrybe.domain.antifraud.TimeSource
+import br.com.ftrybe.domain.auth.AuthenticatedVault
+import br.com.ftrybe.domain.auth.ClearProtectedSecretsUseCase
+import br.com.ftrybe.domain.auth.ConfirmSensitiveOperationUseCase
+import br.com.ftrybe.domain.auth.GetBiometricAvailabilityUseCase
+import br.com.ftrybe.domain.auth.ProtectSecretUseCase
+import br.com.ftrybe.domain.auth.RevealSecretUseCase
 import br.com.ftrybe.domain.repository.CategoryRepository
 import br.com.ftrybe.domain.repository.HighlightRepository
 import br.com.ftrybe.domain.repository.ProfileRepository
@@ -66,6 +82,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import org.koin.android.ext.koin.androidApplication
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -134,6 +151,23 @@ val dataModule = module {
         val collect = get<CollectAntifraudSignalsUseCase>()
         AntifraudInterceptor(collectSignals = { collect() }, envelopes = get())
     }
+
+    // Keystore + biometria (FTR-41): chave AES/GCM que exige o usuário a cada uso; `BiometricPrompt` com
+    // `CryptoObject`. O rastreador da Activity visível nasce com o app para ver a primeira Activity.
+    single(createdAtStart = true) { CurrentActivityProvider(application = androidApplication()) }
+    single<AuthKeyStore> { KeystoreAuthKeyStore(context = get<Context>()) }
+    single<ProtectedBlobStore> { SecureStorageBlobStore(storage = get()) }
+    single<BiometricAvailabilityChecker> { AndroidBiometricAvailabilityChecker(context = get<Context>()) }
+    single<CipherAuthenticator> { BiometricPromptAuthenticator(activities = get()) }
+    single<AuthenticatedVault> {
+        KeystoreAuthenticatedVault(
+            keyStore = get(),
+            authenticator = get(),
+            blobs = get(),
+            availabilityChecker = get(),
+            dispatcher = get(IoDispatcher),
+        )
+    }
 }
 
 val domainModule = module {
@@ -158,6 +192,13 @@ val domainModule = module {
     }
     factory { ObserveAntifraudConsentUseCase(repository = get()) }
     factory { SetAntifraudConsentUseCase(repository = get(), deviceIds = get()) }
+
+    // Cofre autenticado (FTR-41): ainda sem tela consumidora; os use cases são o ponto de entrada.
+    factory { GetBiometricAvailabilityUseCase(vault = get()) }
+    factory { ConfirmSensitiveOperationUseCase(vault = get()) }
+    factory { ProtectSecretUseCase(vault = get()) }
+    factory { RevealSecretUseCase(vault = get()) }
+    factory { ClearProtectedSecretsUseCase(vault = get()) }
 }
 
 val presentationModule = module {

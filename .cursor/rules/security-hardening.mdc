@@ -23,6 +23,10 @@ Este projeto mantém proteções de segurança verificadas por testes. Ao desenv
 - **MASVS (FTR-40)**: o app segue o perfil L2 (`docs/security/MASVS.md`). Mudou permissão, rota, dependência,
   criptografia ou rede? Atualize o controle afetado nesse mapa e percorra `docs/security/CHECKLIST_PR.md`.
   `SecurityGuidelinesRulesTest` valida o mapa e os checklists.
+- **Keystore e biometria (FTR-41)**: segredos e operações sensíveis passam pelos use cases de `domain/auth`
+  (`ProtectSecretUseCase`, `RevealSecretUseCase`, `ConfirmSensitiveOperationUseCase`). Nunca use `androidx.biometric`
+  fora de `data/security/biometric`, nunca `BiometricPrompt.authenticate` sem `CryptoObject`, nem chave de Keystore
+  sem `setUserAuthenticationRequired(true)` para dados protegidos pelo usuário (`BiometricAuthRulesTest`).
 - A camada `domain` continua sem dependências de Android.
 - Antes de concluir mudanças relevantes, rode `./gradlew test assembleRelease`. Se
   `SecurityHardeningRulesTest` ou `verifyReleaseObfuscation` falhar, corrija o código — não enfraqueça o teste.

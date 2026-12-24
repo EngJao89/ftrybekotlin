@@ -431,3 +431,41 @@ interceptor são sempre descartados.
   o contrato) e cubra com testes. Sinais de integridade continuam em `SecuritySignal` (ver "Segurança").
 - Ainda não há API real nem `INTERNET` no manifesto: a permissão e o `sensitiveAction` entram junto com a primeira
   chamada de login/pagamento. Ao ter backend, registre a chave pública do app e valide o contrato acima.
+
+## Keystore e autenticação biométrica
+
+Implementado em FTR-41. É a infraestrutura para proteger segredos (token, chave de sessão) e operações sensíveis
+com o usuário presente. Guardrails em `BiometricAuthRulesTest`; roteiro de testes em aparelho em
+`docs/security/BIOMETRIC_TEST_PLAN.md`.
+
+- **Chave** (`KeystoreAuthKeyStore`): AES-256/GCM no Android Keystore, **não exportável** (nunca sai do Keystore),
+  em StrongBox quando o aparelho tem (com retorno ao TEE). Exige autenticação do usuário **a cada uso**
+  (`setUserAuthenticationRequired(true)`, validade 0) e é invalidada se uma nova biometria for cadastrada.
+- **Diálogo** (`BiometricPromptAuthenticator`): `BiometricPrompt` sempre com `CryptoObject`: a biometria é vinculada à
+  operação criptográfica, não é só um "ok" que um hook poderia forjar.
+- **Fallback**: Android 11+ aceita biometria forte **ou** PIN/padrão/senha. Android 8-10 só aceita biometria forte
+  (limitação do sistema: não há credencial do aparelho com `CryptoObject` antes da API 30); sem biometria cadastrada
+  o cofre responde `Unavailable` e a feature decide a alternativa.
+- **Mudança de biometria/bloqueio**: a chave é invalidada. O cofre apaga chave e segredos (inúteis sem ela) e responde
+  `KeyInvalidated`: peça nova autenticação ao usuário e grave de novo.
+
+### Como usar
+
+Injete os use cases de `domain/auth` (nunca `androidx.biometric` direto; o guardrail falha):
+
+```kotlin
+val prompt = AuthPrompt(title = stringResource(R.string.confirm), cancelLabel = stringResource(R.string.cancel))
+protectSecret("refresh_token", token, prompt)          // VaultResult<Unit>
+when (val r = revealSecret("refresh_token", prompt)) { // VaultResult<ByteArray>
+    is VaultResult.Success -> use(r.value)             // zere o array depois de usar
+    VaultResult.KeyInvalidated -> promptLoginAgain()
+    VaultResult.Cancelled, VaultResult.LockedOut, is VaultResult.Unavailable, VaultResult.NotFound, VaultResult.Failed -> Unit
+}
+confirmSensitiveOperation(prompt)                       // passo extra antes de uma operação sensível (AUTH-3)
+```
+
+- Nomes de segredo: `[A-Za-z0-9._-]{1,64}`. Os blobs já cifrados ficam no `SecureStorage` (dupla camada).
+- O diálogo precisa de uma Activity visível: a `MainActivity` é `FragmentActivity` e o `CurrentActivityProvider`
+  a acompanha. Em segundo plano o resultado é `Failed`.
+- Ainda **nenhuma tela usa o cofre** (o app não tem login). A primeira feature que o use deve incluir os textos do
+  diálogo em `strings.xml`, tratar todos os `VaultResult` e atualizar `docs/security/MASVS.md` (AUTH-1/2/3).

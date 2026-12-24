@@ -63,8 +63,8 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
 | AUTH-1: protocolos de autenticação/autorização seguros | L1 | N/A | O app ainda não tem login nem API. Ao implementar: token de acesso de curta duração, refresh em `SecureStorage`, logout que limpa o storage e decisão sempre no servidor |
-| AUTH-2: autenticação local segura (biometria) | L2 | N/A | Sem autenticação local hoje. Ao adicionar biometria, use `BiometricPrompt` com `CryptoObject` (chave do Keystore com `setUserAuthenticationRequired`) |
-| AUTH-3: operações sensíveis com autenticação adicional | L2 | Parcial | Antifraude assina sinais por operação sensível (`app/src/main/java/br/com/ftrybe/data/antifraud/AntifraudInterceptor.kt`); falta o desafio de reautenticação, que depende do login |
+| AUTH-2: autenticação local segura (biometria) | L2 | Parcial | Cofre pronto (FTR-41): chave AES/GCM do Keystore que exige o usuário a cada uso e `BiometricPrompt` sempre com `CryptoObject`, com fallback para PIN/padrão no Android 11+ (`app/src/main/java/br/com/ftrybe/data/security/biometric/KeystoreAuthKeyStore.kt`, `app/src/main/java/br/com/ftrybe/data/security/biometric/BiometricPromptAuthenticator.kt`). Guardrail: `app/src/test/java/br/com/ftrybe/architecture/BiometricAuthRulesTest.kt`. Faltam uma tela que use o cofre e a validação em aparelhos reais (`docs/security/BIOMETRIC_TEST_PLAN.md`) |
+| AUTH-3: operações sensíveis com autenticação adicional | L2 | Parcial | `ConfirmSensitiveOperationUseCase` (`app/src/main/java/br/com/ftrybe/domain/auth/AuthenticatedVaultUseCases.kt`) pede o usuário antes da operação; o antifraude assina sinais por operação sensível (`app/src/main/java/br/com/ftrybe/data/antifraud/AntifraudInterceptor.kt`). Falta ligar o desafio às operações sensíveis reais, que dependem do login |
 
 ### MASVS-NETWORK: comunicação de rede
 
@@ -113,7 +113,8 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 Ordenadas por prioridade. Atualize esta lista e as tabelas acima quando uma lacuna for fechada.
 
 1. **NETWORK-2** *pinning* de certificados (task "Certificate pinning").
-2. **AUTH-1/2/3** autenticação, biometria e reautenticação, quando o login for implementado.
+2. **AUTH-1/2/3** login e reautenticação, quando o login for implementado. O cofre biométrico (FTR-41) já existe,
+   mas nenhuma tela o usa e falta validá-lo em aparelhos reais (`docs/security/BIOMETRIC_TEST_PLAN.md`).
 3. **CODE-2** atualização forçada via Play in-app updates, antes do primeiro release público.
 4. **PRIVACY-3** link da política de privacidade no consentimento e na ficha da Play Store.
 5. **CODE-1** reavaliar o `minSdk` a cada release.
