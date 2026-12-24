@@ -20,6 +20,9 @@ Este projeto mantém proteções de segurança verificadas por testes. Ao desenv
 - **Antifraude (FTR-46)**: chamadas críticas usam `Request.Builder.sensitiveAction(...)`; os sinais são assinados pelo
   `AntifraudInterceptor` e a decisão é do servidor. ID do aparelho, VPN e localização só com consentimento; sem
   `ANDROID_ID`/IMEI e só `ACCESS_COARSE_LOCATION` (`AntifraudRulesTest`). Veja a seção "Antifraude" do README.
+- **MASVS (FTR-40)**: o app segue o perfil L2 (`docs/security/MASVS.md`). Mudou permissão, rota, dependência,
+  criptografia ou rede? Atualize o controle afetado nesse mapa e percorra `docs/security/CHECKLIST_PR.md`.
+  `SecurityGuidelinesRulesTest` valida o mapa e os checklists.
 - A camada `domain` continua sem dependências de Android.
 - Antes de concluir mudanças relevantes, rode `./gradlew test assembleRelease`. Se
   `SecurityHardeningRulesTest` ou `verifyReleaseObfuscation` falhar, corrija o código — não enfraqueça o teste.
