@@ -1,0 +1,20 @@
+# Atualizações automáticas de dependências (MASVS-CODE-3, FTR-40): PRs semanais para `develop`, que passam
+# pelo mesmo pipeline (ktlint, lint, testes, MobSF). Alertas de segurança do Dependabot abrem PRs independentes
+# desta agenda.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"

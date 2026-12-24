@@ -1,0 +1,60 @@
+name: MobSF static analysis
+
+# Análise estática de segurança (OWASP MASVS, FTR-40): gera o APK de release, analisa com o MobSF em um contêiner
+# e publica o relatório. O gate é controlado pela variável de repositório MOBSF_MAX_HIGH (vazia = só informa).
+# Veja "Análise estática automatizada (MobSF)" em docs/security/MASVS.md. Marque o check `mobsf` como obrigatório
+# na branch protection depois de triar os achados da primeira execução.
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobsf-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  mobsf:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # MobSF v4.7.2, fixado por digest para análises reproduzíveis. Ao atualizar, revise "Achados aceitos".
+      MOBSF_IMAGE: opensecurity/mobile-security-framework-mobsf@sha256:03343c048aa9991b264ecb6ebe702ef3fece00f17a080001e4371639947cc1c0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
+      - name: Assemble release APK
+        run: ./gradlew assembleRelease --stacktrace
+        env:
+          FTRYBE_SIGNING_SHA256: ${{ vars.FTRYBE_SIGNING_SHA256 }}
+      - name: Start MobSF
+        run: |
+          api_key="$(openssl rand -hex 32)"
+          echo "::add-mask::$api_key"
+          echo "MOBSF_API_KEY=$api_key" >> "$GITHUB_ENV"
+          docker run -d --name mobsf -p 127.0.0.1:8000:8000 -e MOBSF_API_KEY="$api_key" "$MOBSF_IMAGE"
+      - name: Scan APK
+        run: .github/scripts/mobsf-scan.sh app/build/outputs/apk/release/app-release-unsigned.apk mobsf-out
+        env:
+          # Vazia = somente informativo. Defina em Settings > Secrets and variables > Actions > Variables.
+          MOBSF_MAX_HIGH: ${{ vars.MOBSF_MAX_HIGH }}
+      - name: Archive MobSF report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobsf-report
+          path: mobsf-out/
+          if-no-files-found: ignore
+      - name: MobSF container logs
+        if: failure()
+        run: docker logs mobsf --tail 100

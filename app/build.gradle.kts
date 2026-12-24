@@ -151,6 +151,9 @@ tasks.withType<Test>().configureEach {
     inputs.dir("src/main").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../core-designsystem/src/main").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("build.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
+    // SecurityGuidelinesRulesTest (FTR-40) lê o mapa MASVS, os checklists e os workflows.
+    inputs.dir("../docs/security").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../.github").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 /**

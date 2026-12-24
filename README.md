@@ -282,6 +282,35 @@ apksigner verify --print-certs app-release.apk | grep SHA-256
 > Apps distribuídos pela Play Store com Play App Signing são reassinados pelo Google: use o certificado de
 > assinatura do app exibido no Play Console. Builds de debug usam a chave de debug local; deixe o valor vazio nelas.
 
+### Diretrizes OWASP MASVS (FTR-40)
+
+O nível de segurança do app é definido pelo [OWASP MASVS v2](https://mas.owasp.org/MASVS/): perfil **L2**
+(defesa em profundidade), com os controles de Resiliência (R) e Privacidade (P) acompanhados. Tudo vive em
+[`docs/security`](docs/security):
+
+| Documento | Para quê |
+| --- | --- |
+| [`MASVS.md`](docs/security/MASVS.md) | Perfil escolhido e por quê, mapa de requisitos por categoria (storage, crypto, auth, network, platform, code, resilience, privacy) com status, evidência e lacunas abertas, e os achados aceitos do MobSF |
+| [`CHECKLIST_PR.md`](docs/security/CHECKLIST_PR.md) | Checklist de segurança por PR (versão resumida em `.github/pull_request_template.md`, exibida em todo PR) |
+| [`CHECKLIST_RELEASE.md`](docs/security/CHECKLIST_RELEASE.md) | Checklist por release, repetido no template para PRs `develop` -> `main` |
+
+- **Análise estática (MobSF)**: o workflow `mobsf.yml` roda em todo PR e em pushes de `main`/`develop`: gera o APK de
+  release, analisa num contêiner (imagem fixada por digest), publica o relatório (`mobsf-report`) e um resumo no
+  job. O gate usa a variável de repositório `MOBSF_MAX_HIGH`: vazia, só informa; com um número (ex.: `0`),
+  reprova se houver mais achados de severidade alta. Para rodar localmente:
+
+  ```bash
+  ./gradlew assembleRelease
+  docker run -d --name mobsf -p 8000:8000 -e MOBSF_API_KEY=local-key opensecurity/mobile-security-framework-mobsf
+  MOBSF_API_KEY=local-key .github/scripts/mobsf-scan.sh app/build/outputs/apk/release/app-release-unsigned.apk mobsf-out
+  ```
+
+- **Dependências**: o Dependabot (`.github/dependabot.yml`) abre PRs semanais (Gradle e GitHub Actions) para `develop`.
+- **Guardrail**: `SecurityGuidelinesRulesTest` exige que o mapa cubra os 24 controles do MASVS, que as evidências
+  citadas existam, que os checklists e o template de PR estejam versionados e linkados e que o MobSF siga no CI.
+- **Rotina**: mudou algo de segurança (permissão, rota, dependência, criptografia, rede)? Atualize o controle afetado
+  em `docs/security/MASVS.md` no mesmo PR.
+
 ## Criptografia de dados locais e em trânsito
 
 Implementado em FTR-42. Verificado por `DataProtectionRulesTest` (roda em `./gradlew test`).
