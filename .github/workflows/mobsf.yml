@@ -25,12 +25,12 @@ jobs:
       # MobSF v4.7.2, fixado por digest para análises reproduzíveis. Ao atualizar, revise "Achados aceitos".
       MOBSF_IMAGE: opensecurity/mobile-security-framework-mobsf@sha256:03343c048aa9991b264ecb6ebe702ef3fece00f17a080001e4371639947cc1c0
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
       - name: Assemble release APK
@@ -50,7 +50,7 @@ jobs:
           MOBSF_MAX_HIGH: ${{ vars.MOBSF_MAX_HIGH }}
       - name: Archive MobSF report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: mobsf-report
           path: mobsf-out/

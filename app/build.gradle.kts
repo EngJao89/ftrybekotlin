@@ -29,6 +29,24 @@ val sentryDsn: String = (
     ).get().trim()
 
 /**
+ * Play Integrity API (FTR-44). Número do projeto do Google Cloud vinculado ao app no Play Console e endpoint
+ * HTTPS do backend que emite nonces. Fornecidos por `-Pftrybe.playIntegrity.cloudProjectNumber=...` /
+ * `-Pftrybe.playIntegrity.nonceUrl=...` ou pelas variáveis de ambiente `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` /
+ * `PLAY_INTEGRITY_NONCE_URL`. Vazios = atestação desligada (o servidor recebe `not_configured`; ver
+ * `docs/security/PLAY_INTEGRITY.md`).
+ */
+val playIntegrityCloudProjectNumber: Long = (
+    providers.gradleProperty("ftrybe.playIntegrity.cloudProjectNumber")
+        .orElse(providers.environmentVariable("PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER"))
+        .orElse("0")
+    ).get().trim().ifEmpty { "0" }.toLong()
+val playIntegrityNonceUrl: String = (
+    providers.gradleProperty("ftrybe.playIntegrity.nonceUrl")
+        .orElse(providers.environmentVariable("PLAY_INTEGRITY_NONCE_URL"))
+        .orElse("")
+    ).get().trim()
+
+/**
  * Versionamento (FTR-36). No CI de release, o workflow deriva estes valores da tag `vMAJOR.MINOR.PATCH`
  * e os passa por `-Pftrybe.versionName=...`/`-Pftrybe.versionCode=...` (ou pelas variáveis de ambiente
  * `FTRYBE_VERSION_NAME`/`FTRYBE_VERSION_CODE`). Sem eles, builds locais usam 1.0 / 1.
@@ -63,7 +81,7 @@ val hasReleaseSigning: Boolean = listOf(
 android {
     namespace = "br.com.ftrybe"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
@@ -77,6 +95,8 @@ android {
 
         buildConfigField("String", "EXPECTED_SIGNING_SHA256", "\"$expectedSigningSha256\"")
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
+        buildConfigField("long", "PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER", "${playIntegrityCloudProjectNumber}L")
+        buildConfigField("String", "PLAY_INTEGRITY_NONCE_URL", "\"$playIntegrityNonceUrl\"")
     }
 
     signingConfigs {

@@ -94,8 +94,8 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
-| RESILIENCE-1: valida a integridade da plataforma | R | Parcial | Root, debugger e emulador viram sinais ponderados (`core-data/src/main/java/br/com/ftrybe/domain/security/SecuritySignal.kt`); não há atestação do Play Integrity (decisão no servidor) |
-| RESILIENCE-2: anti-adulteração | R | Parcial | Verificação da assinatura do APK (`core-data/src/main/java/br/com/ftrybe/data/security/SignatureDetector.kt`); ativa quando `ftrybe.signing.sha256` é configurado nos builds de release |
+| RESILIENCE-1: valida a integridade da plataforma | R | Parcial | Root, debugger e emulador viram sinais ponderados (`core-data/src/main/java/br/com/ftrybe/domain/security/SecuritySignal.kt`). Atestação Play Integrity com nonce do servidor nas requisições sensíveis (`core-network/src/main/java/br/com/ftrybe/data/integrity/PlayIntegrityInterceptor.kt`, guardrail `PlayIntegrityRulesTest`); o veredito é validado só no backend, cuja implementação segue o contrato de `docs/security/PLAY_INTEGRITY.md` e ainda está pendente |
+| RESILIENCE-2: anti-adulteração | R | Parcial | Verificação da assinatura do APK (`core-data/src/main/java/br/com/ftrybe/data/security/SignatureDetector.kt`); ativa quando `ftrybe.signing.sha256` é configurado nos builds de release. No servidor, `appRecognitionVerdict` e o certificado do veredito Play Integrity recusam apps reempacotados (`docs/security/PLAY_INTEGRITY.md`) |
 | RESILIENCE-3: anti-análise estática | R | Atendido | R8 em todo o código, verificado por `verifyReleaseObfuscation` e `SecurityHardeningRulesTest` (`app/src/main/keepRules/rules.keep`) |
 | RESILIENCE-4: anti-análise dinâmica | R | Parcial | Detecção de debugger/`debuggable`; sem detecção de Frida/hooks. Aceito: o risco de IP do app é baixo, e sinais nunca são decisão única |
 
@@ -118,7 +118,9 @@ Ordenadas por prioridade. Atualize esta lista e as tabelas acima quando uma lacu
 3. **CODE-2** atualização forçada via Play in-app updates, antes do primeiro release público.
 4. **PRIVACY-3** link da política de privacidade no consentimento e na ficha da Play Store.
 5. **CODE-1** reavaliar o `minSdk` a cada release.
-6. **RESILIENCE-1** avaliar Play Integrity (verdict verificado no servidor).
+6. **RESILIENCE-1/2** Play Integrity: vincular o projeto do Google Cloud no Play Console, configurar
+   `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER`/`PLAY_INTEGRITY_NONCE_URL` no release e implementar no backend a emissão do
+   nonce e a validação do veredito com a política de falhas (`docs/security/PLAY_INTEGRITY.md`).
 
 ## Análise estática automatizada (MobSF)
 

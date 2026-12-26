@@ -12,7 +12,7 @@ import org.junit.Test
  *   (navegação + Koin) acontece no `:app`.
  * - `core-*` nunca dependem de `feature-*` nem do `:app`, e respeitam a matriz de [ALLOWED_CORE_DEPENDENCIES]
  *   (sem ciclos).
- * - SDKs sensíveis ficam isolados no módulo dono (Sentry, biometria, DataStore, OkHttp).
+ * - SDKs sensíveis ficam isolados no módulo dono (Sentry, biometria, DataStore, OkHttp, Play Integrity).
  *
  * Veja a seção "Arquitetura modular" do README antes de alterar estas regras.
  */
@@ -153,6 +153,7 @@ class ModuleDependencyRulesTest {
             "androidx.biometric" to setOf("core-data"),
             "androidx.datastore" to setOf("core-data"),
             "okhttp" to setOf("core-network"),
+            "play.integrity" to setOf("core-network"),
         )
     }
 }

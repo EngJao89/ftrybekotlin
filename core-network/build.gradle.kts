@@ -16,6 +16,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+    // Atestação de app/aparelho (FTR-44): o token é validado só no servidor.
+    implementation(libs.play.integrity)
 
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)
