@@ -1,6 +1,8 @@
 # Atualizações automáticas de dependências (MASVS-CODE-3, FTR-40): PRs semanais para `develop`, que passam
 # pelo mesmo pipeline (ktlint, lint, testes, MobSF). Alertas de segurança do Dependabot abrem PRs independentes
 # desta agenda.
+# Grupos evitam PRs paralelos que editam linhas vizinhas (workflows, libs.versions.toml) e conflitam entre si.
+# Majors do Gradle ficam fora do grupo: costumam exigir ajuste de código e são revisadas uma a uma.
 version: 2
 updates:
   - package-ecosystem: gradle
@@ -11,6 +13,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "chore(deps)"
+    groups:
+      gradle-minor-patch:
+        update-types:
+          - minor
+          - patch
   - package-ecosystem: github-actions
     directory: /
     target-branch: develop
@@ -18,3 +25,7 @@ updates:
       interval: weekly
     commit-message:
       prefix: "ci(deps)"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
