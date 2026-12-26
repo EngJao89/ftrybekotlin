@@ -13,13 +13,20 @@ import br.com.ftrybe.feature.security.R
 import br.com.ftrybe.presentation.components.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Aviso dispensável exibido quando os sinais de integridade somam risco alto. */
+/**
+ * Aviso dispensável exibido quando os sinais de integridade somam risco alto, e o aviso da decisão do servidor
+ * sobre a Play Integrity API (FTR-44). No máximo um diálogo por vez.
+ */
 @Composable
 fun DeviceIntegrityWarningRoute(viewModel: SecurityViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     DeviceIntegrityWarning(
         visible = state.showWarning,
         onDismiss = { viewModel.onEvent(SecurityUiEvent.DismissWarning) },
+    )
+    IntegrityDecisionNotice(
+        decision = state.integrityNotice,
+        onDismiss = { viewModel.onEvent(SecurityUiEvent.DismissIntegrityNotice) },
     )
 }
 

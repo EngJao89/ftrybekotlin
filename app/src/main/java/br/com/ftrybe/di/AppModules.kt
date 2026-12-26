@@ -6,6 +6,7 @@ import br.com.ftrybe.core.data.di.coreDataDomainModule
 import br.com.ftrybe.core.data.di.coreDataModule
 import br.com.ftrybe.core.network.di.coreNetworkDomainModule
 import br.com.ftrybe.core.network.di.coreNetworkModule
+import br.com.ftrybe.data.integrity.PlayIntegrityConfig
 import br.com.ftrybe.feature.antifraud.di.featureAntifraudModule
 import br.com.ftrybe.feature.explore.di.featureExploreModule
 import br.com.ftrybe.feature.home.di.featureHomeModule
@@ -22,7 +23,12 @@ val coreModules = listOf(
     coreCommonModule,
     coreDataModule(expectedSigningSha256 = BuildConfig.EXPECTED_SIGNING_SHA256),
     coreDataDomainModule,
-    coreNetworkModule,
+    coreNetworkModule(
+        playIntegrity = PlayIntegrityConfig(
+            cloudProjectNumber = BuildConfig.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER,
+            nonceUrl = BuildConfig.PLAY_INTEGRITY_NONCE_URL,
+        ),
+    ),
     coreNetworkDomainModule,
 )
 

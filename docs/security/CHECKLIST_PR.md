@@ -27,7 +27,9 @@ Perfil do projeto: **MASVS L2**. Se o PR só altera documentação ou testes, es
 ## 3. Rede e autenticação (NETWORK, AUTH)
 
 - [ ] Chamadas HTTP usam o `OkHttpClient` do Koin (`SecureHttpClientFactory`), somente `https://`.
-- [ ] Chamadas críticas (login, pagamento, alteração de dados) usam `sensitiveAction(...)` (antifraude).
+- [ ] Chamadas críticas (login, pagamento, alteração de dados) usam `sensitiveAction(...)` (antifraude e Play
+  Integrity). O veredito da Play Integrity só é decodificado e avaliado no backend, e o nonce vem do servidor
+  ([PLAY_INTEGRITY.md](PLAY_INTEGRITY.md)). Teste: `PlayIntegrityRulesTest`.
 - [ ] Não há `TrustManager`/`HostnameVerifier` customizados nem cleartext. Se houver *pinning*, tem pin de backup.
 - [ ] Autorização e decisões de risco acontecem no servidor, nunca só no app.
 

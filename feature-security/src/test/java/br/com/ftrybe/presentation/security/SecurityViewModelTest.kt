@@ -1,6 +1,9 @@
 package br.com.ftrybe.presentation.security
 
 import app.cash.turbine.test
+import br.com.ftrybe.data.integrity.InMemoryIntegrityDecisionStore
+import br.com.ftrybe.domain.integrity.IntegrityDecision
+import br.com.ftrybe.domain.integrity.ObserveIntegrityDecisionUseCase
 import br.com.ftrybe.domain.security.DeviceIntegrityReport
 import br.com.ftrybe.domain.security.EvaluateDeviceIntegrityUseCase
 import br.com.ftrybe.domain.security.SecuritySignal
@@ -14,6 +17,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -25,10 +29,14 @@ class SecurityViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val checker = FakeDeviceIntegrityChecker()
+    private val decisions = InMemoryIntegrityDecisionStore()
+
+    private fun securityViewModel() =
+        SecurityViewModel(EvaluateDeviceIntegrityUseCase(checker), ObserveIntegrityDecisionUseCase(decisions))
 
     private fun viewModel(vararg signals: SecuritySignal): SecurityViewModel {
         checker.report = DeviceIntegrityReport(signals.toSet())
-        return SecurityViewModel(EvaluateDeviceIntegrityUseCase(checker))
+        return securityViewModel()
     }
 
     @Test
@@ -96,7 +104,7 @@ class SecurityViewModelTest {
     @Test
     fun `detection failure does not warn the user`() = runTest {
         checker.error = IllegalStateException("falha simulada")
-        val vm = SecurityViewModel(EvaluateDeviceIntegrityUseCase(checker))
+        val vm = securityViewModel()
 
         vm.uiState.test {
             assertEquals(SecurityUiState(), awaitItem())
@@ -148,5 +156,51 @@ class SecurityViewModelTest {
             expectNoEvents() // a reavaliação devolve o mesmo estado: o StateFlow não reemite
         }
         assertEquals(2, checker.calls)
+    }
+
+    @Test
+    fun `does not notify while the server has not decided or allows`() = runTest {
+        val vm = viewModel()
+
+        vm.uiState.test {
+            assertEquals(SecurityUiState(), awaitItem())
+            decisions.update(IntegrityDecision.ALLOW)
+            val allowed = awaitItem()
+            assertEquals(IntegrityDecision.ALLOW, allowed.integrityDecision)
+            assertNull(allowed.integrityNotice)
+        }
+    }
+
+    @Test
+    fun `notifies the server decision and the dismissal only holds until it escalates`() = runTest {
+        val vm = viewModel()
+
+        vm.uiState.test {
+            skipItems(1)
+            decisions.update(IntegrityDecision.ALERT)
+            assertEquals(IntegrityDecision.ALERT, awaitItem().integrityNotice)
+
+            vm.onEvent(SecurityUiEvent.DismissIntegrityNotice)
+            assertNull(awaitItem().integrityNotice)
+
+            decisions.update(IntegrityDecision.BLOCK)
+            assertEquals(IntegrityDecision.BLOCK, awaitItem().integrityNotice)
+        }
+    }
+
+    @Test
+    fun `the local high-risk warning takes precedence over the server notice`() = runTest {
+        decisions.update(IntegrityDecision.LIMIT)
+        val vm = viewModel(SecuritySignal.ROOT_SU_BINARY, SecuritySignal.ROOT_MANAGEMENT_APP)
+
+        vm.uiState.test {
+            skipItems(1)
+            val warned = awaitItem()
+            assertTrue(warned.showWarning)
+            assertNull(warned.integrityNotice)
+
+            vm.onEvent(SecurityUiEvent.DismissWarning)
+            assertEquals(IntegrityDecision.LIMIT, awaitItem().integrityNotice)
+        }
     }
 }

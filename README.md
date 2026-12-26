@@ -122,6 +122,7 @@ base64 -w0 release.jks   # valor do secret ANDROID_KEYSTORE_BASE64
 | `FIREBASE_TESTER_GROUPS` | Variable (opcional) | Grupos de testers (padrão `internal-testers`) |
 | `PLAY_INTERNAL_ENABLED` (`true`) e `PLAY_SERVICE_ACCOUNT_JSON` | Variable e Secret (opcionais) | Publica o AAB na trilha interna do Play Console |
 | `FTRYBE_SIGNING_SHA256` | Variable (opcional) | Usada só no CI de PR (`android-ci.yml`) |
+| `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER`, `PLAY_INTEGRITY_NONCE_URL` | Variables (opcionais) | Atestação Play Integrity no release (ver "Play Integrity API"). Vazias = desligada |
 
 O app deve ser registrado com o applicationId `br.com.ftrybe` (e `br.com.ftrybe.debug` para debug). A primeira
 publicação no Play Console precisa ser feita manualmente; o upload automático só funciona depois disso.
@@ -159,8 +160,8 @@ MVVM + Clean Architecture, modularizada (FTR-28) em `app`, `core-*` e `feature-*
   com o consentimento antifraude.
 - `core-*` nunca dependem de `feature-*` nem do `:app`, e respeitam a matriz do teste (`core-network` → `core-data`
   → `core-common`; sem ciclos). Só o `:app` é `application`.
-- SDKs sensíveis ficam isolados: Sentry em `core-common`, `androidx.biometric`/DataStore em `core-data`, OkHttp em
-  `core-network` (reforça as regras de segurança do projeto).
+- SDKs sensíveis ficam isolados: Sentry em `core-common`, `androidx.biometric`/DataStore em `core-data`, OkHttp e
+  Play Integrity em `core-network` (reforça as regras de segurança do projeto).
 - Cada módulo expõe seu módulo Koin (`coreDataModule`, `coreNetworkModule`, `featureHomeModule`...); o `:app`
   apenas os lista em `appModules`. Casos de uso ficam em módulos `...DomainModule` para os testes de UI
   trocarem só a infraestrutura por fakes.
@@ -297,6 +298,8 @@ Implementado em FTR-45. Dificulta engenharia reversa e adulteração do app em r
   Se usar `PackageManager` para outros apps, declare-os em `<queries>` no manifesto.
 - **Dependências novas** que usam reflexão: valide o build release (`./gradlew assembleRelease`) e navegue pelo app
   no APK release antes de integrar.
+- **Atestação Play Integrity**: o token é validado só no servidor. Não decodifique nem interprete o veredito no app e
+  não gere nonce localmente (`PlayIntegrityRulesTest`; ver "Play Integrity API").
 - Arquive o `app/build/outputs/mapping/release/mapping.txt` de cada release para desofuscar stack traces.
 
 ### Assinatura esperada do APK
@@ -467,6 +470,24 @@ interceptor são sempre descartados.
   o contrato) e cubra com testes. Sinais de integridade continuam em `SecuritySignal` (ver "Segurança").
 - Ainda não há API real nem `INTERNET` no manifesto: a permissão e o `sensitiveAction` entram junto com a primeira
   chamada de login/pagamento. Ao ter backend, registre a chave pública do app e valide o contrato acima.
+
+## Play Integrity API
+
+Implementado em FTR-44. Nas mesmas requisições marcadas com `sensitiveAction(...)`, o `PlayIntegrityInterceptor`
+(`core-network/data/integrity`) pede um **nonce ao servidor**, obtém o token da Play Integrity API e o envia em
+`X-FTrybe-Integrity-Token` (ou o motivo da falha em `X-FTrybe-Integrity-Error`). **O token é validado no servidor,
+nunca no cliente**: o backend o decodifica com `decodeIntegrityToken`, confere app, aparelho e conta e responde com
+`X-FTrybe-Integrity-Decision` (`allow`, `alert`, `limit` ou `block`). O app só repassa essa decisão à UI
+(`IntegrityDecisionNotice` no `feature-security`); quem bloqueia ou limita é o servidor. O cliente falha aberto.
+
+| Variável / propriedade | Para quê |
+| --- | --- |
+| `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` ou `-Pftrybe.playIntegrity.cloudProjectNumber=...` | Número do projeto do Google Cloud vinculado no Play Console |
+| `PLAY_INTEGRITY_NONCE_URL` ou `-Pftrybe.playIntegrity.nonceUrl=...` | Endpoint HTTPS do backend que emite nonces de uso único |
+
+Vazios = atestação desligada (o servidor recebe `not_configured`). Vinculação do projeto, contrato do nonce,
+validação do veredito e a **política para falhas** estão em [`docs/security/PLAY_INTEGRITY.md`](docs/security/PLAY_INTEGRITY.md).
+Guardrails em `PlayIntegrityRulesTest` e nos testes de `domain/integrity` e `data/integrity`.
 
 ## Keystore e autenticação biométrica
 

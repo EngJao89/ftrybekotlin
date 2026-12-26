@@ -20,7 +20,7 @@ Regras (verificadas por `ModuleDependencyRulesTest`; se falhar, ajuste o código
   `:app` (ex.: `ProfileRoute(privacySection = ...)`), ou suba o código compartilhado para um `core-*`.
 - `core-*` não dependem de `feature-*` nem do `:app`; respeitam a matriz de dependências do teste e não têm ciclos.
 - SDKs sensíveis ficam no módulo dono: Sentry em `core-common`, `androidx.biometric` e DataStore em `core-data`,
-  OkHttp em `core-network`.
+  OkHttp e Play Integrity em `core-network`.
 - Módulo novo: `plugins { id("ftrybe.android.feature") }` (ou `ftrybe.android.library[.compose]`), `namespace` próprio,
   `include(":nome")` em `settings.gradle.kts`, dependência e `kover(project(...))` em `app/build.gradle.kts`, e módulo
   Koin listado em `AppModules.kt`.
