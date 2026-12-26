@@ -43,7 +43,7 @@ jobs:
           FTRYBE_SIGNING_SHA256: ${{ vars.FTRYBE_SIGNING_SHA256 }}
       - name: Archive reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: reports
           path: |
@@ -53,7 +53,7 @@ jobs:
             app/build/reports/kover/
           if-no-files-found: ignore
       - name: Archive R8 mapping
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: r8-mapping
           path: app/build/outputs/mapping/release/mapping.txt
@@ -87,7 +87,7 @@ jobs:
           script: ./gradlew connectedDebugAndroidTest --stacktrace
       - name: Archive UI test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ui-test-reports
           path: |
