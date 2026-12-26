@@ -16,7 +16,7 @@ internal fun Project.lib(alias: String): Provider<MinimalExternalModuleDependenc
 internal fun configureAndroidLibrary(extension: LibraryExtension) {
     extension.apply {
         compileSdk {
-            version = release(37)
+            version = release(37) { minorApiLevel = 1 }
         }
         defaultConfig {
             minSdk = 26
