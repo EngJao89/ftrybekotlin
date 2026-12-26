@@ -341,6 +341,7 @@ O nível de segurança do app é definido pelo [OWASP MASVS v2](https://mas.owas
   ```
 
 - **Dependências**: o Dependabot (`.github/dependabot.yml`) abre PRs semanais (Gradle e GitHub Actions) para `develop`.
+  As actions vêm num único PR e as atualizações minor/patch do Gradle também. As majors do Gradle chegam separadas.
 - **Guardrail**: `SecurityGuidelinesRulesTest` exige que o mapa cubra os 24 controles do MASVS, que as evidências
   citadas existam, que os checklists e o template de PR estejam versionados e linkados e que o MobSF siga no CI.
 - **Rotina**: mudou algo de segurança (permissão, rota, dependência, criptografia, rede)? Atualize o controle afetado
