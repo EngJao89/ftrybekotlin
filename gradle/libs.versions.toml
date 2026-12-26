@@ -21,7 +21,7 @@ mockk = "1.14.13"
 turbine = "1.2.1"
 kover = "0.9.11"
 biometric = "1.4.0"
-fragment = "1.8.9"
+fragment = "1.9.2"
 playIntegrity = "1.7.0"
 
 [libraries]
