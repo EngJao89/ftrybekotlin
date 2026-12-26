@@ -1,5 +1,6 @@
 package br.com.ftrybe.testing
 
+import br.com.ftrybe.data.integrity.InMemoryIntegrityDecisionStore
 import br.com.ftrybe.domain.antifraud.AntifraudConsentRepository
 import br.com.ftrybe.domain.antifraud.ConsentStatus
 import br.com.ftrybe.domain.antifraud.DeviceIdProvider
@@ -82,4 +83,6 @@ class TestEnvironment(
     val integrity: FakeDeviceIntegrityChecker = FakeDeviceIntegrityChecker(),
     val consent: FakeAntifraudConsentRepository = FakeAntifraudConsentRepository(),
     val deviceIds: FakeDeviceIdProvider = FakeDeviceIdProvider(),
+    /** Decisão de integridade "vinda do servidor" (FTR-44); os testes chamam `update(...)` para simular. */
+    val integrityDecisions: InMemoryIntegrityDecisionStore = InMemoryIntegrityDecisionStore(),
 )

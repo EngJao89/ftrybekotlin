@@ -36,6 +36,8 @@ object TestTags {
     // Segurança
     const val SECURITY_WARNING = "security_warning"
     const val SECURITY_WARNING_CONFIRM = FTrybeTestTags.DIALOG_CONFIRM
+    const val INTEGRITY_NOTICE = "integrity_notice"
+    const val INTEGRITY_NOTICE_CONFIRM = FTrybeTestTags.DIALOG_CONFIRM
 
     // Antifraude (consentimento)
     const val ANTIFRAUD_CONSENT_PROMPT = "antifraud_consent_prompt"

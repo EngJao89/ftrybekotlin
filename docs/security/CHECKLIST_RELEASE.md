@@ -21,6 +21,9 @@ jobs e do relatório do MobSF). Perfil do projeto: **MASVS L2** ([mapa](MASVS.md
 - [ ] O APK/AAB é `release`, não debuggable e ofuscado (`verifyReleaseObfuscation` passou). O `mapping.txt` do R8 foi
   arquivado para desofuscar stack traces.
 - [ ] `SENTRY_DSN`/`SENTRY_AUTH_TOKEN` vêm de secrets e o mapping foi enviado (ou o motivo do pulo está registrado).
+- [ ] `PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER` e `PLAY_INTEGRITY_NONCE_URL` estão configurados (Variables do GitHub), com
+  o projeto do Google Cloud vinculado no Play Console e o backend validando o veredito (RESILIENCE-1,
+  [PLAY_INTEGRITY.md](PLAY_INTEGRITY.md)).
 
 ## 3. Comportamento no APK de release
 
@@ -31,6 +34,8 @@ Em um aparelho real com o APK/AAB de release:
 - [ ] Não há logs do app no `adb logcat` (logs de release desativados).
 - [ ] O pedido de consentimento antifraude aparece uma vez e a revogação no Perfil funciona.
 - [ ] Em aparelho com root/emulador, o aviso de integridade só aparece com risco alto e pode ser dispensado.
+- [ ] Uma operação sensível envia `X-FTrybe-Integrity-Token` e o aviso da decisão do servidor (`alert`/`limit`/`block`)
+  aparece quando o backend a devolve.
 - [ ] `adb backup`/transferência não extrai dados do app (`allowBackup=false`).
 
 ## 4. Privacidade e Play Store

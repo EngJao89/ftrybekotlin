@@ -27,6 +27,9 @@ jobs:
       FTRYBE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      # Play Integrity (FTR-44): identificadores públicos, não segredos. Vazios = atestação desligada.
+      PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: ${{ vars.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER }}
+      PLAY_INTEGRITY_NONCE_URL: ${{ vars.PLAY_INTEGRITY_NONCE_URL }}
     steps:
       - uses: actions/checkout@v7
 

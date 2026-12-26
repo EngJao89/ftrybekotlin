@@ -2,4 +2,10 @@
     <string name="security_warning_title">Segurança do dispositivo</string>
     <string name="security_warning_message">Detectamos sinais de que este dispositivo ou o app foram modificados. Evite inserir dados sensíveis e use apenas a versão oficial do app.</string>
     <string name="security_warning_confirm">Entendi</string>
+
+    <string name="integrity_notice_title">Verificação de segurança</string>
+    <string name="integrity_notice_alert_message">Não conseguimos confirmar que este app e este dispositivo são confiáveis. Atualize o app e o Google Play Services e use apenas a versão oficial da Play Store.</string>
+    <string name="integrity_notice_limit_message">Por segurança, algumas operações estão limitadas neste dispositivo até que ele possa ser verificado. Use a versão oficial do app em um dispositivo sem modificações.</string>
+    <string name="integrity_notice_block_message">Por segurança, esta operação foi recusada porque não foi possível verificar o app ou o dispositivo. Instale a versão oficial pela Play Store e tente novamente.</string>
+    <string name="integrity_notice_confirm">Entendi</string>
 </resources>
