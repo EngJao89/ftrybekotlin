@@ -75,7 +75,7 @@ jobs:
           # Habilita a verificação de assinatura do APK (SignatureDetector) com o certificado deste build.
           echo "FTRYBE_SIGNING_SHA256=$sha" >> "$GITHUB_ENV"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: true
 
