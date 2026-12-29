@@ -27,10 +27,7 @@ import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 
 /** Estado de carregamento em tela cheia, anunciado por leitores de tela via [contentDescription]. */
 @Composable
-fun FTrybeLoading(
-    modifier: Modifier = Modifier,
-    contentDescription: String = stringResource(R.string.ds_loading),
-) {
+fun FTrybeLoading(modifier: Modifier = Modifier, contentDescription: String = stringResource(R.string.ds_loading)) {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -66,11 +63,7 @@ fun FTrybeErrorState(
 
 /** Estado vazio (sucesso sem conteúdo). */
 @Composable
-fun FTrybeEmptyState(
-    message: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector = Icons.Default.Info,
-) {
+fun FTrybeEmptyState(message: String, modifier: Modifier = Modifier, icon: ImageVector = Icons.Default.Info) {
     FTrybeMessageState(icon = icon, message = message, modifier = modifier.testTag(FTrybeTestTags.EMPTY))
 }
 

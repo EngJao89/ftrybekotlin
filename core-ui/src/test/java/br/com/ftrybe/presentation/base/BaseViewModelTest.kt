@@ -97,7 +97,8 @@ class BaseViewModelTest {
         vm.onEvent(CounterEvent.Notify) // emitido sem coletor
         advanceUntilIdle()
 
-        vm.effects.test { // Activity recriada: novo coletor
+        vm.effects.test {
+            // Activity recriada: novo coletor
             assertEquals(Toast(1), awaitItem())
             expectNoEvents()
         }

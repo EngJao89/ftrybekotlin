@@ -49,11 +49,7 @@ data class CoarseLocation(val latitude: Double, val longitude: Double) {
  * Velocidade das ações sensíveis do usuário: quantas ocorreram na janela recente (incluindo a atual) e há
  * quanto tempo foi a anterior. Ritmos inumanos (muitas tentativas em poucos segundos) indicam automação.
  */
-data class ActionVelocity(
-    val actionsInWindow: Int,
-    val windowSeconds: Int,
-    val millisSincePreviousAction: Long?,
-)
+data class ActionVelocity(val actionsInWindow: Int, val windowSeconds: Int, val millisSincePreviousAction: Long?)
 
 /** Operações críticas em que o app anexa os sinais assinados à requisição (ver `AntifraudInterceptor`). */
 enum class SensitiveAction(val wireName: String) {

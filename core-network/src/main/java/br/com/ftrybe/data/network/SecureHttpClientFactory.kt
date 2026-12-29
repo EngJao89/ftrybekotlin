@@ -18,10 +18,9 @@ object SecureHttpClientFactory {
         .tlsVersions(TlsVersion.TLS_1_3, TlsVersion.TLS_1_2)
         .build()
 
-    fun create(configure: OkHttpClient.Builder.() -> Unit = {}): OkHttpClient =
-        OkHttpClient.Builder()
-            .connectionSpecs(listOf(tlsConnectionSpec))
-            .followSslRedirects(false)
-            .apply(configure)
-            .build()
+    fun create(configure: OkHttpClient.Builder.() -> Unit = {}): OkHttpClient = OkHttpClient.Builder()
+        .connectionSpecs(listOf(tlsConnectionSpec))
+        .followSslRedirects(false)
+        .apply(configure)
+        .build()
 }

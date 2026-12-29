@@ -11,7 +11,6 @@ import org.junit.Test
  */
 class BiometricAuthRulesTest {
 
-
     private fun codeOf(file: File) = file.readLines()
         .map { it.trim() }
         .filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") }

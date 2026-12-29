@@ -53,9 +53,7 @@ class AndroidBiometricAvailabilityChecker(context: Context) : BiometricAvailabil
  * autorizado se o usuário passar na biometria (ou PIN, quando permitido). O diálogo é exibido sobre a
  * Activity visível ([CurrentActivityProvider]); sem Activity visível o resultado é [CipherAuthResult.Failed].
  */
-class BiometricPromptAuthenticator(
-    private val activities: CurrentActivityProvider,
-) : CipherAuthenticator {
+class BiometricPromptAuthenticator(private val activities: CurrentActivityProvider) : CipherAuthenticator {
 
     override suspend fun authenticate(cipher: Cipher, prompt: AuthPrompt): CipherAuthResult =
         withContext(Dispatchers.Main.immediate) {
@@ -81,14 +79,13 @@ class BiometricPromptAuthenticator(
             }
         }
 
-    private fun AuthPrompt.toPromptInfo(): BiometricPrompt.PromptInfo =
-        BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .apply { subtitle?.let(::setSubtitle) }
-            .setAllowedAuthenticators(BiometricConfig.allowedAuthenticators)
-            // O botão de cancelar só existe quando não há credencial do aparelho como alternativa.
-            .apply { if (!BiometricConfig.allowsDeviceCredential) setNegativeButtonText(cancelLabel) }
-            .build()
+    private fun AuthPrompt.toPromptInfo(): BiometricPrompt.PromptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle(title)
+        .apply { subtitle?.let(::setSubtitle) }
+        .setAllowedAuthenticators(BiometricConfig.allowedAuthenticators)
+        // O botão de cancelar só existe quando não há credencial do aparelho como alternativa.
+        .apply { if (!BiometricConfig.allowsDeviceCredential) setNegativeButtonText(cancelLabel) }
+        .build()
 
     private fun Int.toResult(): CipherAuthResult = when (this) {
         BiometricPrompt.ERROR_USER_CANCELED,

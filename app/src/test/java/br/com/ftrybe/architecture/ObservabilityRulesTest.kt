@@ -22,7 +22,9 @@ class ObservabilityRulesTest {
     fun `sentry sdk is only referenced from core logging`() {
         val violations = kotlinSources()
             .filter { it.parentFile?.name != "logging" }
-            .filter { file -> file.readLines().any { it.trim().startsWith("import io.sentry") || it.contains("Sentry.") } }
+            .filter { file ->
+                file.readLines().any { it.trim().startsWith("import io.sentry") || it.contains("Sentry.") }
+            }
             .map { ProjectSources.describe(it) }
         assertTrue("Use AppLogger em vez de acessar o Sentry diretamente: $violations", violations.isEmpty())
     }
@@ -92,8 +94,14 @@ class ObservabilityRulesTest {
 
     @Test
     fun `sdk is initialized manually and mapping upload stays enabled`() {
-        assertTrue(manifest.contains("""android:name="io.sentry.auto-init"""") && manifest.contains("""android:value="false""""))
-        assertTrue("SentryCrashReporter.init deve rodar em FTrybeApplication", ProjectSources.file("FTrybeApplication.kt").readText().contains("SentryCrashReporter.init("))
+        assertTrue(
+            manifest.contains("""android:name="io.sentry.auto-init"""") &&
+                manifest.contains("""android:value="false""""),
+        )
+        assertTrue(
+            "SentryCrashReporter.init deve rodar em FTrybeApplication",
+            ProjectSources.file("FTrybeApplication.kt").readText().contains("SentryCrashReporter.init("),
+        )
         assertTrue(buildScript.contains("includeProguardMapping.set(true)"))
         assertTrue(buildScript.contains("autoUploadProguardMapping"))
     }

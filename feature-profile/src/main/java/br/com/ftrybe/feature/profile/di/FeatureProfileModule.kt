@@ -1,8 +1,8 @@
 package br.com.ftrybe.feature.profile.di
 
 import br.com.ftrybe.core.common.di.IoDispatcher
-import br.com.ftrybe.data.datasource.ProfileDataSource
 import br.com.ftrybe.data.datasource.LocalProfileDataSource
+import br.com.ftrybe.data.datasource.ProfileDataSource
 import br.com.ftrybe.data.repository.ProfileRepositoryImpl
 import br.com.ftrybe.domain.repository.ProfileRepository
 import br.com.ftrybe.domain.usecase.GetProfileUseCase

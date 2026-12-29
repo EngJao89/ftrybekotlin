@@ -36,8 +36,7 @@ object LogSanitizer {
     )
 
     /** Mascara dados pessoais e segredos em um texto livre. */
-    fun sanitize(text: String): String =
-        rules.fold(text) { acc, rule -> rule.regex.replace(acc, rule.replacement) }
+    fun sanitize(text: String): String = rules.fold(text) { acc, rule -> rule.regex.replace(acc, rule.replacement) }
 
     /** Mascara o valor inteiro quando o nome do atributo indica dado sensível; senão filtra o texto. */
     fun sanitizeAttribute(key: String, value: String): String =

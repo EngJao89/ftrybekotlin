@@ -54,19 +54,30 @@ class HttpIntegrityNonceSourceTest {
         assertEquals("POST", request.method)
         assertEquals(endpoint, request.url)
         val body = Buffer().also { request.body!!.writeTo(it) }.readUtf8()
-        assertEquals("password_reset", Json.parseToJsonElement(body).jsonObject.getValue("action").jsonPrimitive.content)
+        assertEquals(
+            "password_reset",
+            Json.parseToJsonElement(body).jsonObject.getValue("action").jsonPrimitive.content,
+        )
     }
 
     @Test(expected = IOException::class)
     fun `an error status from the server is a failure`() = runTest {
         responseCode = 503
-        HttpIntegrityNonceSource(client, endpoint, StandardTestDispatcher(testScheduler)).newNonce(SensitiveAction.LOGIN)
+        HttpIntegrityNonceSource(
+            client,
+            endpoint,
+            StandardTestDispatcher(testScheduler),
+        ).newNonce(SensitiveAction.LOGIN)
     }
 
     @Test(expected = Exception::class)
     fun `a response without nonce is a failure`() = runTest {
         responseBody = """{"erro":"x"}"""
-        HttpIntegrityNonceSource(client, endpoint, StandardTestDispatcher(testScheduler)).newNonce(SensitiveAction.LOGIN)
+        HttpIntegrityNonceSource(
+            client,
+            endpoint,
+            StandardTestDispatcher(testScheduler),
+        ).newNonce(SensitiveAction.LOGIN)
     }
 
     @Test

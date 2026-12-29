@@ -26,10 +26,12 @@ class SentryEventScrubberTest {
             setExtra("user_email", "a@b.com")
             setExtra("token", "abc")
             setExtra("count", 3)
-            addBreadcrumb(Breadcrumb().apply {
-                message = "abrindo perfil de a@b.com"
-                setData("authorization", "Bearer xyz")
-            })
+            addBreadcrumb(
+                Breadcrumb().apply {
+                    message = "abrindo perfil de a@b.com"
+                    setData("authorization", "Bearer xyz")
+                },
+            )
             user = User().apply { email = "a@b.com" }
             request = Request().apply { url = "https://x.test/?token=abc" }
         }

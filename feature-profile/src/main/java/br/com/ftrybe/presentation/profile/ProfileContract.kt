@@ -5,9 +5,7 @@ import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.base.UiEvent
 import br.com.ftrybe.presentation.base.UiState
 
-data class ProfileUiState(
-    val content: LoadState<UserProfile> = LoadState.Loading,
-) : UiState
+data class ProfileUiState(val content: LoadState<UserProfile> = LoadState.Loading) : UiState
 
 sealed interface ProfileUiEvent : UiEvent {
     data object Retry : ProfileUiEvent

@@ -27,9 +27,7 @@ interface PayloadSigner {
 }
 
 /** [PayloadSigner] ECDSA (P-256 + SHA-256) sobre um [KeyPair] fornecido (Android Keystore em produção). */
-class EcdsaPayloadSigner(
-    private val keyPairProvider: () -> KeyPair,
-) : PayloadSigner {
+class EcdsaPayloadSigner(private val keyPairProvider: () -> KeyPair) : PayloadSigner {
 
     private val keyPair: KeyPair by lazy(keyPairProvider)
 
@@ -39,12 +37,11 @@ class EcdsaPayloadSigner(
             .take(KEY_ID_LENGTH)
     }
 
-    override fun sign(data: ByteArray): ByteArray =
-        Signature.getInstance(ALGORITHM).run {
-            initSign(keyPair.private)
-            update(data)
-            sign()
-        }
+    override fun sign(data: ByteArray): ByteArray = Signature.getInstance(ALGORITHM).run {
+        initSign(keyPair.private)
+        update(data)
+        sign()
+    }
 
     override fun publicKey(): ByteArray = keyPair.public.encoded
 
@@ -58,9 +55,7 @@ class EcdsaPayloadSigner(
  * Obtém (ou cria na primeira vez) o par de chaves ECDSA P-256 de assinatura no Android Keystore. A chave
  * privada não é exportável e nunca sai do ambiente seguro; some com os dados do app ao desinstalar.
  */
-class KeystoreSigningKeyProvider(
-    private val alias: String = DEFAULT_ALIAS,
-) : () -> KeyPair {
+class KeystoreSigningKeyProvider(private val alias: String = DEFAULT_ALIAS) : () -> KeyPair {
 
     @Synchronized
     override fun invoke(): KeyPair {

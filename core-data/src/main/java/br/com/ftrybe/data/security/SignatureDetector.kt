@@ -8,10 +8,7 @@ import br.com.ftrybe.domain.security.SecuritySignal
  * Se nenhum certificado esperado foi configurado no build (`ftrybe.signing.sha256`) ou se não foi
  * possível ler o certificado atual, a verificação é ignorada (sem sinal).
  */
-class SignatureDetector(
-    expectedSha256: Set<String>,
-    private val currentSha256: () -> Set<String>,
-) : SignalDetector {
+class SignatureDetector(expectedSha256: Set<String>, private val currentSha256: () -> Set<String>) : SignalDetector {
 
     private val expected = expectedSha256.map(::normalizeSha256).filter { it.isNotEmpty() }.toSet()
 
@@ -24,8 +21,7 @@ class SignatureDetector(
 
     companion object {
         /** Aceita hex com ou sem `:` e em qualquer caixa. */
-        fun normalizeSha256(value: String): String =
-            value.filterNot { it == ':' || it.isWhitespace() }.uppercase()
+        fun normalizeSha256(value: String): String = value.filterNot { it == ':' || it.isWhitespace() }.uppercase()
 
         /** Converte o valor de `BuildConfig.EXPECTED_SIGNING_SHA256` (separado por vírgula). */
         fun parseExpected(raw: String): Set<String> =

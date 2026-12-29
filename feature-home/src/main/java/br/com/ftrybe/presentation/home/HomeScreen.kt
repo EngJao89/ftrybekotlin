@@ -25,20 +25,13 @@ import br.com.ftrybe.presentation.components.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun HomeRoute(
-    modifier: Modifier = Modifier,
-    viewModel: HomeViewModel = koinViewModel(),
-) {
+fun HomeRoute(modifier: Modifier = Modifier, viewModel: HomeViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
 }
 
 @Composable
-fun HomeScreen(
-    state: HomeUiState,
-    onEvent: (HomeUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun HomeScreen(state: HomeUiState, onEvent: (HomeUiEvent) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
         FTrybeTopBar(title = stringResource(R.string.home_title), windowInsets = WindowInsets(0))
         LoadStateContent(

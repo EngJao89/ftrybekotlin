@@ -24,20 +24,13 @@ import br.com.ftrybe.presentation.components.TestTags
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun ExploreRoute(
-    modifier: Modifier = Modifier,
-    viewModel: ExploreViewModel = koinViewModel(),
-) {
+fun ExploreRoute(modifier: Modifier = Modifier, viewModel: ExploreViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ExploreScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
 }
 
 @Composable
-fun ExploreScreen(
-    state: ExploreUiState,
-    onEvent: (ExploreUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun ExploreScreen(state: ExploreUiState, onEvent: (ExploreUiEvent) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxSize()) {
         FTrybeTopBar(title = stringResource(R.string.explore_title), windowInsets = WindowInsets(0))
         LoadStateContent(

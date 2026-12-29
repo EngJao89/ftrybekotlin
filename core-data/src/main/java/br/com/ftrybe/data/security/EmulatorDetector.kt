@@ -15,8 +15,7 @@ data class BuildInfo(
 
 class EmulatorDetector(private val build: BuildInfo) : SignalDetector {
 
-    override fun detect(): Set<SecuritySignal> =
-        if (looksLikeEmulator()) setOf(SecuritySignal.EMULATOR) else emptySet()
+    override fun detect(): Set<SecuritySignal> = if (looksLikeEmulator()) setOf(SecuritySignal.EMULATOR) else emptySet()
 
     private fun looksLikeEmulator(): Boolean = with(build) {
         fingerprint.startsWith("generic") ||

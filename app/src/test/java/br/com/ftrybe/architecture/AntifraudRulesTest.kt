@@ -43,7 +43,10 @@ class AntifraudRulesTest {
             assertTrue("O interceptor deve tratar o cabeçalho $it", interceptor.contains("AntifraudHeaders.$it"))
         }
         val signer = codeOf("data/antifraud/PayloadSigner.kt")
-        assertTrue("Assinatura ECDSA com chave no Keystore", signer.contains("SHA256withECDSA") && signer.contains("AndroidKeyStore"))
+        assertTrue(
+            "Assinatura ECDSA com chave no Keystore",
+            signer.contains("SHA256withECDSA") && signer.contains("AndroidKeyStore"),
+        )
         assertTrue("A chave privada não pode ser embutida no app", !signer.contains("BEGIN PRIVATE KEY"))
     }
 
@@ -60,8 +63,14 @@ class AntifraudRulesTest {
     fun `device id is not a hardware identifier`() {
         val violations = kotlinSources()
             .filter { file ->
-                file.readLines().map { it.trim() }.filterNot { it.startsWith("//") || it.startsWith("*") || it.startsWith("/*") }.any {
-                    Regex("""ANDROID_ID|getImei|\bimei\b|getSerial|Build\.SERIAL|getDeviceId\(|MacAddress|getMacAddress""")
+                file.readLines().map { it.trim() }.filterNot {
+                    it.startsWith("//") ||
+                        it.startsWith("*") ||
+                        it.startsWith("/*")
+                }.any {
+                    Regex(
+                        """ANDROID_ID|getImei|\bimei\b|getSerial|Build\.SERIAL|getDeviceId\(|MacAddress|getMacAddress""",
+                    )
                         .containsMatchIn(it)
                 }
             }
@@ -73,9 +82,15 @@ class AntifraudRulesTest {
     fun `only approximate location is requested`() {
         val permissions = Regex("""<uses-permission\s+android:name="([^"]+)"""")
             .findAll(manifest).map { it.groupValues[1] }.toSet()
-        assertTrue("ACCESS_COARSE_LOCATION deve estar declarada", "android.permission.ACCESS_COARSE_LOCATION" in permissions)
+        assertTrue(
+            "ACCESS_COARSE_LOCATION deve estar declarada",
+            "android.permission.ACCESS_COARSE_LOCATION" in permissions,
+        )
         assertTrue("Localização precisa não é necessária", "android.permission.ACCESS_FINE_LOCATION" !in permissions)
-        assertTrue("Localização em segundo plano é proibida", "android.permission.ACCESS_BACKGROUND_LOCATION" !in permissions)
+        assertTrue(
+            "Localização em segundo plano é proibida",
+            "android.permission.ACCESS_BACKGROUND_LOCATION" !in permissions,
+        )
 
         val location = codeOf("data/antifraud/AndroidLocationSource.kt")
         assertTrue("Não solicite atualizações de localização", !location.contains("requestLocationUpdates"))
@@ -84,7 +99,10 @@ class AntifraudRulesTest {
 
     @Test
     fun `consent and device id are kept in encrypted storage`() {
-        listOf("data/antifraud/SecureStorageAntifraudConsentRepository.kt", "data/antifraud/SecureStorageDeviceIdProvider.kt")
+        listOf(
+            "data/antifraud/SecureStorageAntifraudConsentRepository.kt",
+            "data/antifraud/SecureStorageDeviceIdProvider.kt",
+        )
             .forEach { assertTrue("$it deve usar SecureStorage", codeOf(it).contains("SecureStorage")) }
     }
 

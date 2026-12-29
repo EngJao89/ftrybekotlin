@@ -65,14 +65,13 @@ class AndroidDeviceIntegrityChecker(
     }
 }
 
-private fun Context.isPackageInstalled(packageName: String): Boolean =
-    try {
-        @Suppress("DEPRECATION")
-        packageManager.getPackageInfo(packageName, 0)
-        true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
-    }
+private fun Context.isPackageInstalled(packageName: String): Boolean = try {
+    @Suppress("DEPRECATION")
+    packageManager.getPackageInfo(packageName, 0)
+    true
+} catch (_: PackageManager.NameNotFoundException) {
+    false
+}
 
 /** SHA-256 (hex) dos certificados que assinam o APK instalado; vazio se não for possível ler. */
 private fun Context.signingCertificatesSha256(): Set<String> = try {

@@ -10,9 +10,7 @@ interface ProfileDataSource {
 }
 
 /** Fonte em memória, usada até existir uma API real. */
-class LocalProfileDataSource(
-    private val ioDispatcher: CoroutineDispatcher,
-) : ProfileDataSource {
+class LocalProfileDataSource(private val ioDispatcher: CoroutineDispatcher) : ProfileDataSource {
 
     override suspend fun fetchProfile(): UserProfileDto = withContext(ioDispatcher) {
         delay(SIMULATED_LATENCY_MS)

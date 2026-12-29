@@ -21,8 +21,7 @@ class ProtectSecretUseCase(private val vault: AuthenticatedVault) {
 
 /** Recupera um segredo protegido. O chamador deve zerar o array depois de usá-lo. */
 class RevealSecretUseCase(private val vault: AuthenticatedVault) {
-    suspend operator fun invoke(name: String, prompt: AuthPrompt): VaultResult<ByteArray> =
-        vault.get(name, prompt)
+    suspend operator fun invoke(name: String, prompt: AuthPrompt): VaultResult<ByteArray> = vault.get(name, prompt)
 }
 
 /** Descarta chave e segredos protegidos (logout, troca de conta, reset). */

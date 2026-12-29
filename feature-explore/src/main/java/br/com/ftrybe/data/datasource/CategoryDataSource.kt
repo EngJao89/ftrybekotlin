@@ -10,9 +10,7 @@ interface CategoryDataSource {
 }
 
 /** Fonte em memória, usada até existir uma API real. */
-class LocalCategoryDataSource(
-    private val ioDispatcher: CoroutineDispatcher,
-) : CategoryDataSource {
+class LocalCategoryDataSource(private val ioDispatcher: CoroutineDispatcher) : CategoryDataSource {
 
     override suspend fun fetchCategories(): List<CategoryDto> = withContext(ioDispatcher) {
         delay(SIMULATED_LATENCY_MS)

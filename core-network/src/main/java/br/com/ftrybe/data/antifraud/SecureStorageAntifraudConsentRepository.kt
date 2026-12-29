@@ -15,9 +15,7 @@ import kotlinx.coroutines.sync.withLock
  * Guarda a decisão do usuário no [SecureStorage] (criptografado) e a mantém em memória para que todas as
  * telas e o interceptor enxerguem a mesma decisão assim que ela muda. Deve ser um singleton.
  */
-class SecureStorageAntifraudConsentRepository(
-    private val storage: SecureStorage,
-) : AntifraudConsentRepository {
+class SecureStorageAntifraudConsentRepository(private val storage: SecureStorage) : AntifraudConsentRepository {
 
     private val state = MutableStateFlow<ConsentStatus?>(null)
     private val mutex = Mutex()
