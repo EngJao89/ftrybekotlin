@@ -5,9 +5,8 @@ import br.com.ftrybe.domain.usecase.GetWelcomeMessageUseCase
 import br.com.ftrybe.presentation.base.BaseViewModel
 import kotlinx.coroutines.launch
 
-class WelcomeViewModel(
-    private val getWelcomeMessage: GetWelcomeMessageUseCase,
-) : BaseViewModel<WelcomeUiState, WelcomeUiEvent, WelcomeUiEffect>(WelcomeUiState()) {
+class WelcomeViewModel(private val getWelcomeMessage: GetWelcomeMessageUseCase) :
+    BaseViewModel<WelcomeUiState, WelcomeUiEvent, WelcomeUiEffect>(WelcomeUiState()) {
 
     init {
         load()

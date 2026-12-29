@@ -17,10 +17,7 @@ import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
 
 /** Barra de navegação inferior. Preencha com [FTrybeNavigationBarItem]. */
 @Composable
-fun FTrybeNavigationBar(
-    modifier: Modifier = Modifier,
-    content: @Composable RowScope.() -> Unit,
-) {
+fun FTrybeNavigationBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     NavigationBar(modifier = modifier, content = content)
 }
 

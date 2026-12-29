@@ -15,10 +15,8 @@ import javax.crypto.spec.GCMParameterSpec
  *
  * A chave vem de [keyProvider], que em produção devolve uma chave do Android Keystore ([KeystoreKeyProvider]).
  */
-class AesGcmDataCipher(
-    private val keyProvider: () -> SecretKey,
-    private val aad: ByteArray = ByteArray(0),
-) : DataCipher {
+class AesGcmDataCipher(private val keyProvider: () -> SecretKey, private val aad: ByteArray = ByteArray(0)) :
+    DataCipher {
 
     override fun encrypt(plain: ByteArray): ByteArray {
         val cipher = Cipher.getInstance(TRANSFORMATION)

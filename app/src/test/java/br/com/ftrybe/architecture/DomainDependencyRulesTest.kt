@@ -23,7 +23,13 @@ class DomainDependencyRulesTest {
     fun `domain does not depend on android, data or presentation`() {
         assertNoImports(
             "domain",
-            listOf("import android.", "import androidx.", "br.com.ftrybe.data", "br.com.ftrybe.presentation", "org.koin"),
+            listOf(
+                "import android.",
+                "import androidx.",
+                "br.com.ftrybe.data",
+                "br.com.ftrybe.presentation",
+                "org.koin",
+            ),
         )
     }
 

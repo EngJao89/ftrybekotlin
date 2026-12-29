@@ -39,13 +39,12 @@ class DataStoreSecureStorageTest {
         file.delete()
     }
 
-    private fun newDataStore(dataCipher: DataCipher = cipher): DataStore<SecureStoreDto> =
-        DataStoreFactory.create(
-            serializer = EncryptedSecureStoreSerializer(dataCipher),
-            corruptionHandler = ReplaceFileCorruptionHandler { SecureStoreDto() },
-            scope = scope,
-            produceFile = { file },
-        )
+    private fun newDataStore(dataCipher: DataCipher = cipher): DataStore<SecureStoreDto> = DataStoreFactory.create(
+        serializer = EncryptedSecureStoreSerializer(dataCipher),
+        corruptionHandler = ReplaceFileCorruptionHandler { SecureStoreDto() },
+        scope = scope,
+        produceFile = { file },
+    )
 
     @Test
     fun `stores and reads values`() = runBlocking {

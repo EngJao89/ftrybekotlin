@@ -14,10 +14,8 @@ import kotlinx.serialization.json.Json
  * Arquivo ilegível (chave perdida, adulteração, formato antigo) vira [CorruptionException], tratada
  * pelo `ReplaceFileCorruptionHandler` do DataStore, que recomeça vazio em vez de derrubar o app.
  */
-class EncryptedSecureStoreSerializer(
-    private val cipher: DataCipher,
-    private val json: Json = Json,
-) : Serializer<SecureStoreDto> {
+class EncryptedSecureStoreSerializer(private val cipher: DataCipher, private val json: Json = Json) :
+    Serializer<SecureStoreDto> {
 
     override val defaultValue: SecureStoreDto = SecureStoreDto()
 

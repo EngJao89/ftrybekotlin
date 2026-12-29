@@ -84,7 +84,11 @@ class AntifraudConsentViewModelTest {
     @Test
     fun `never prompts again once the user decided`() = runTest {
         val decided = FakeAntifraudConsentRepository(ConsentStatus.DENIED)
-        val vm = AntifraudConsentViewModel(ObserveAntifraudConsentUseCase(decided), SetAntifraudConsentUseCase(decided, deviceIds))
+        val vm =
+            AntifraudConsentViewModel(
+                ObserveAntifraudConsentUseCase(decided),
+                SetAntifraudConsentUseCase(decided, deviceIds),
+            )
 
         vm.uiState.test {
             assertEquals(AntifraudConsentUiState(), awaitItem())

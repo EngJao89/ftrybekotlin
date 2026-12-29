@@ -89,7 +89,13 @@ class CollectAntifraudSignalsUseCaseTest {
         val undecided = FakeAntifraudConsentRepository(ConsentStatus.UNDECIDED)
 
         val signals = CollectAntifraudSignalsUseCase(
-            EvaluateDeviceIntegrityUseCase(checker), undecided, deviceIds, network, location, tracker, time,
+            EvaluateDeviceIntegrityUseCase(checker),
+            undecided,
+            deviceIds,
+            network,
+            location,
+            tracker,
+            time,
         ).invoke()
 
         assertNull(signals.deviceId)

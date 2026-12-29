@@ -12,7 +12,12 @@ class AppLoggerTest {
 
     private class RecordingSink : RemoteLogSink {
         data class Entry(val level: LogLevel, val tag: String, val message: String, val attributes: Map<String, String>)
-        data class Captured(val tag: String, val message: String, val throwable: Throwable, val attributes: Map<String, String>)
+        data class Captured(
+            val tag: String,
+            val message: String,
+            val throwable: Throwable,
+            val attributes: Map<String, String>,
+        )
 
         val logs = mutableListOf<Entry>()
         val captured = mutableListOf<Captured>()
@@ -21,7 +26,12 @@ class AppLoggerTest {
             logs += Entry(level, tag, message, attributes)
         }
 
-        override fun captureException(tag: String, message: String, throwable: Throwable, attributes: Map<String, String>) {
+        override fun captureException(
+            tag: String,
+            message: String,
+            throwable: Throwable,
+            attributes: Map<String, String>,
+        ) {
             captured += Captured(tag, message, throwable, attributes)
         }
     }
@@ -75,7 +85,11 @@ class AppLoggerTest {
 
     @Test
     fun `personal data is sanitized before reaching the sink`() {
-        AppLogger.w("Tag", "sync falhou para maria@exemplo.com token=abc", attributes = mapOf("cpf" to "123.456.789-09"))
+        AppLogger.w(
+            "Tag",
+            "sync falhou para maria@exemplo.com token=abc",
+            attributes = mapOf("cpf" to "123.456.789-09"),
+        )
         AppLogger.e("Tag", "erro 12345678909", RuntimeException("x"))
 
         val warn = sink.logs.first()
@@ -90,8 +104,12 @@ class AppLoggerTest {
             override fun log(level: LogLevel, tag: String, message: String, attributes: Map<String, String>) =
                 error("sink down")
 
-            override fun captureException(tag: String, message: String, throwable: Throwable, attributes: Map<String, String>) =
-                error("sink down")
+            override fun captureException(
+                tag: String,
+                message: String,
+                throwable: Throwable,
+                attributes: Map<String, String>,
+            ) = error("sink down")
         })
         AppLogger.e("Tag", "still fine", RuntimeException("x"))
     }

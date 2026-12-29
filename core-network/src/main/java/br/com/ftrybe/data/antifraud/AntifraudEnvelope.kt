@@ -75,15 +75,13 @@ class AntifraudEnvelopeFactory(
                 millisSincePreviousAction = velocity.millisSincePreviousAction,
             ),
         )
-
 }
 
 private const val NONCE_BYTES = 16
 private val base64Url: Base64.Encoder = Base64.getUrlEncoder().withoutPadding()
 private val secureRandom = SecureRandom()
 
-private fun randomNonce(): String =
-    base64Url.encodeToString(ByteArray(NONCE_BYTES).also(secureRandom::nextBytes))
+private fun randomNonce(): String = base64Url.encodeToString(ByteArray(NONCE_BYTES).also(secureRandom::nextBytes))
 
 @Serializable
 internal data class AntifraudPayloadDto(
@@ -118,8 +116,4 @@ internal data class DeviceDto(
 internal data class LocationDto(val latitude: Double, val longitude: Double)
 
 @Serializable
-internal data class BehaviorDto(
-    val actionsInWindow: Int,
-    val windowSeconds: Int,
-    val millisSincePreviousAction: Long?,
-)
+internal data class BehaviorDto(val actionsInWindow: Int, val windowSeconds: Int, val millisSincePreviousAction: Long?)

@@ -7,9 +7,8 @@ import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.base.NoUiEffect
 import kotlinx.coroutines.launch
 
-class ProfileViewModel(
-    private val getProfile: GetProfileUseCase,
-) : BaseViewModel<ProfileUiState, ProfileUiEvent, NoUiEffect>(ProfileUiState()) {
+class ProfileViewModel(private val getProfile: GetProfileUseCase) :
+    BaseViewModel<ProfileUiState, ProfileUiEvent, NoUiEffect>(ProfileUiState()) {
 
     init {
         load()

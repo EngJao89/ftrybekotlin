@@ -43,22 +43,12 @@ object AppLogger {
         forward(LogLevel.INFO, tag, message, attributes)
     }
 
-    fun w(
-        tag: String,
-        message: String,
-        throwable: Throwable? = null,
-        attributes: Map<String, String> = emptyMap(),
-    ) {
+    fun w(tag: String, message: String, throwable: Throwable? = null, attributes: Map<String, String> = emptyMap()) {
         if (enabled) Log.w(tag, message, throwable)
         forward(LogLevel.WARN, tag, message, attributes)
     }
 
-    fun e(
-        tag: String,
-        message: String,
-        throwable: Throwable? = null,
-        attributes: Map<String, String> = emptyMap(),
-    ) {
+    fun e(tag: String, message: String, throwable: Throwable? = null, attributes: Map<String, String> = emptyMap()) {
         if (enabled) Log.e(tag, message, throwable)
         forward(LogLevel.ERROR, tag, message, attributes, throwable)
     }

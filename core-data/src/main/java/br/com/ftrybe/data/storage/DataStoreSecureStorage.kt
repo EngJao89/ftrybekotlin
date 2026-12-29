@@ -5,9 +5,7 @@ import br.com.ftrybe.domain.storage.SecureStorage
 import kotlinx.coroutines.flow.first
 
 /** [SecureStorage] sobre um [DataStore] cujo arquivo é criptografado por [EncryptedSecureStoreSerializer]. */
-class DataStoreSecureStorage(
-    private val dataStore: DataStore<SecureStoreDto>,
-) : SecureStorage {
+class DataStoreSecureStorage(private val dataStore: DataStore<SecureStoreDto>) : SecureStorage {
 
     override suspend fun get(key: String): String? = dataStore.data.first().entries[key]
 

@@ -30,10 +30,8 @@ import javax.crypto.spec.GCMParameterSpec
  *   obtiver o PIN do aparelho não consiga incluir a própria digital e abrir segredos antigos.
  * - StrongBox quando o aparelho tem (Android 9+), com retorno ao TEE se o chip recusar a chave.
  */
-class KeystoreAuthKeyStore(
-    private val strongBoxSupported: Boolean,
-    private val alias: String = DEFAULT_ALIAS,
-) : AuthKeyStore {
+class KeystoreAuthKeyStore(private val strongBoxSupported: Boolean, private val alias: String = DEFAULT_ALIAS) :
+    AuthKeyStore {
 
     constructor(context: Context) : this(
         strongBoxSupported = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
@@ -44,12 +42,11 @@ class KeystoreAuthKeyStore(
     override fun encryptCipher(): Cipher = newCipher { init(Cipher.ENCRYPT_MODE, key()) }
 
     @Synchronized
-    override fun decryptCipher(iv: ByteArray): Cipher =
-        newCipher {
-            // Sem a chave não há o que decifrar: criar outra só geraria dados irrecuperáveis.
-            val key = existingKey() ?: throw KeyInvalidatedException()
-            init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_SIZE_BITS, iv))
-        }
+    override fun decryptCipher(iv: ByteArray): Cipher = newCipher {
+        // Sem a chave não há o que decifrar: criar outra só geraria dados irrecuperáveis.
+        val key = existingKey() ?: throw KeyInvalidatedException()
+        init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(TAG_SIZE_BITS, iv))
+    }
 
     @Synchronized
     override fun delete() {
@@ -73,19 +70,18 @@ class KeystoreAuthKeyStore(
         )
     }
 
-    private inline fun newCipher(init: Cipher.() -> Unit): Cipher =
-        try {
-            Cipher.getInstance(TRANSFORMATION).apply(init)
-        } catch (e: KeyPermanentlyInvalidatedException) {
-            throw KeyInvalidatedException(e)
-        } catch (e: GeneralSecurityException) {
-            throw KeyUnavailableException(e)
-        } catch (e: ProviderException) {
-            throw KeyUnavailableException(e)
-        } catch (e: IllegalStateException) {
-            // Ex.: "Secure lock screen must be enabled to create keys requiring user authentication".
-            throw KeyUnavailableException(e)
-        }
+    private inline fun newCipher(init: Cipher.() -> Unit): Cipher = try {
+        Cipher.getInstance(TRANSFORMATION).apply(init)
+    } catch (e: KeyPermanentlyInvalidatedException) {
+        throw KeyInvalidatedException(e)
+    } catch (e: GeneralSecurityException) {
+        throw KeyUnavailableException(e)
+    } catch (e: ProviderException) {
+        throw KeyUnavailableException(e)
+    } catch (e: IllegalStateException) {
+        // Ex.: "Secure lock screen must be enabled to create keys requiring user authentication".
+        throw KeyUnavailableException(e)
+    }
 
     private fun keyStore(): KeyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
 
@@ -102,12 +98,11 @@ class KeystoreAuthKeyStore(
 
     /** `null` se o chip recusar a chave (ex.: parâmetros não suportados): o chamador segue no TEE. */
     @RequiresApi(Build.VERSION_CODES.P)
-    private fun generateInStrongBoxOrNull(): SecretKey? =
-        try {
-            generate(strongBox = true)
-        } catch (_: StrongBoxUnavailableException) {
-            null
-        }
+    private fun generateInStrongBoxOrNull(): SecretKey? = try {
+        generate(strongBox = true)
+    } catch (_: StrongBoxUnavailableException) {
+        null
+    }
 
     private fun generate(strongBox: Boolean): SecretKey {
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)

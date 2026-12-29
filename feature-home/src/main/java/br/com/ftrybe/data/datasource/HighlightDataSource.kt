@@ -10,9 +10,7 @@ interface HighlightDataSource {
 }
 
 /** Fonte em memória, usada até existir uma API real. */
-class LocalHighlightDataSource(
-    private val ioDispatcher: CoroutineDispatcher,
-) : HighlightDataSource {
+class LocalHighlightDataSource(private val ioDispatcher: CoroutineDispatcher) : HighlightDataSource {
 
     override suspend fun fetchHighlights(): List<HighlightDto> = withContext(ioDispatcher) {
         delay(SIMULATED_LATENCY_MS)

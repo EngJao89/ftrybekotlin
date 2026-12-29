@@ -51,10 +51,7 @@ enum class MainDestination(
 
 /** Casca de navegação principal ligada ao [NavHostController] e a novos deep links da Activity. */
 @Composable
-fun MainRoute(
-    modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController(),
-) {
+fun MainRoute(modifier: Modifier = Modifier, navController: NavHostController = rememberNavController()) {
     val activity = LocalContext.current.findComponentActivity()
     DisposableEffect(activity, navController) {
         if (activity == null) return@DisposableEffect onDispose {}
@@ -113,10 +110,9 @@ private fun NavDestination?.currentMainDestination(): MainDestination? =
         this?.hierarchy?.any { it.hasRoute(destination.route::class) } == true
     }
 
-private fun NavDestination?.currentRoute(): AppRoute? =
-    AppRoute.all.firstOrNull { route ->
-        this?.hierarchy?.any { it.hasRoute(route::class) } == true
-    }
+private fun NavDestination?.currentRoute(): AppRoute? = AppRoute.all.firstOrNull { route ->
+    this?.hierarchy?.any { it.hasRoute(route::class) } == true
+}
 
 private tailrec fun Context.findComponentActivity(): ComponentActivity? = when (this) {
     is ComponentActivity -> this
