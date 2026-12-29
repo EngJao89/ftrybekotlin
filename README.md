@@ -404,7 +404,11 @@ SENTRY_DSN=... SENTRY_AUTH_TOKEN=... ./gradlew assembleRelease   # CI de release
   `AppLogger.e(TAG, "Falha ao carregar perfil", error, mapOf("feature" to "profile"))`.
 - Nunca registre dados pessoais, tokens ou credenciais: o `LogSanitizer` é a última barreira, não a primeira.
 - Não use o SDK do Sentry fora de `core/logging` (o teste falha) nem na camada `domain`.
+- Não dispare crash nem erro sintético no startup (`MainActivity`/`FTrybeApplication`). Para simular
+  uma falha tratada, use `AppLogger.e` com `throwable` (vira `captureException` no Sentry), só em
+  debug e por ação explícita. `ObservabilityRulesTest` falha se o código de teste voltar ao startup.
 - Traces: 100% em debug e 10% em release (`SentryCrashReporter`). Sem Session Replay (telas com `FLAG_SECURE`).
+  Ambientes: `debug` no build debuggable e `production` no release.
 - Em produção, ative "Prevent Storing of IP Addresses" no projeto Sentry para não guardar a geolocalização por IP.
 
 ## Antifraude: sinais de dispositivo e comportamento

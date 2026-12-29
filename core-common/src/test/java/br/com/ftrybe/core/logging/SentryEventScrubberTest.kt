@@ -23,6 +23,8 @@ class SentryEventScrubberTest {
             exceptions = listOf(SentryException().apply { value = "token=abc inválido" })
             setTag("owner", "a@b.com")
             setExtra("cpf", "123.456.789-09")
+            setExtra("user_email", "a@b.com")
+            setExtra("token", "abc")
             setExtra("count", 3)
             addBreadcrumb(Breadcrumb().apply {
                 message = "abrindo perfil de a@b.com"
@@ -38,6 +40,8 @@ class SentryEventScrubberTest {
         assertEquals("token=${LogSanitizer.REDACTED} inválido", scrubbed.exceptions?.single()?.value)
         assertEquals("[email]", scrubbed.tags?.get("owner"))
         assertEquals(LogSanitizer.REDACTED, scrubbed.extras?.get("cpf"))
+        assertEquals(LogSanitizer.REDACTED, scrubbed.extras?.get("user_email"))
+        assertEquals(LogSanitizer.REDACTED, scrubbed.extras?.get("token"))
         assertEquals(3, scrubbed.extras?.get("count"))
         assertEquals("abrindo perfil de [email]", scrubbed.breadcrumbs?.single()?.message)
         assertEquals(LogSanitizer.REDACTED, scrubbed.breadcrumbs?.single()?.data?.get("authorization"))
