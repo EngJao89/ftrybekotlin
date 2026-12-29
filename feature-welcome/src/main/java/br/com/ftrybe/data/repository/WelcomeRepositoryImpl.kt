@@ -6,9 +6,7 @@ import br.com.ftrybe.domain.model.WelcomeMessage
 import br.com.ftrybe.domain.repository.WelcomeRepository
 import kotlin.coroutines.cancellation.CancellationException
 
-class WelcomeRepositoryImpl(
-    private val dataSource: WelcomeDataSource,
-) : WelcomeRepository {
+class WelcomeRepositoryImpl(private val dataSource: WelcomeDataSource) : WelcomeRepository {
 
     override suspend fun getWelcomeMessage(): Result<WelcomeMessage> = try {
         Result.success(dataSource.fetchWelcomeMessage().toDomain())

@@ -29,7 +29,9 @@ internal object ProjectSources {
     /** Raiz do pacote `br.com.ftrybe` de cada módulo. */
     val sourceRoots: List<File> by lazy { moduleDirs.map { File(it, PACKAGE_PATH) } }
 
-    fun kotlinSources(): List<File> = sourceRoots.flatMap { root -> root.walkTopDown().filter { it.extension == "kt" }.toList() }
+    fun kotlinSources(): List<File> = sourceRoots.flatMap { root ->
+        root.walkTopDown().filter { it.extension == "kt" }.toList()
+    }
 
     /** Arquivos `.kt` de uma camada/pacote (ex.: `domain`, `data/security/biometric`) em todos os módulos. */
     fun layer(path: String): List<File> = sourceRoots.map { File(it, path) }.filter { it.isDirectory }

@@ -6,9 +6,7 @@ import br.com.ftrybe.data.model.toDomain
 import br.com.ftrybe.domain.model.Category
 import br.com.ftrybe.domain.repository.CategoryRepository
 
-class CategoryRepositoryImpl(
-    private val dataSource: CategoryDataSource,
-) : CategoryRepository {
+class CategoryRepositoryImpl(private val dataSource: CategoryDataSource) : CategoryRepository {
 
     override suspend fun getCategories(): Result<List<Category>> = runCatchingCancellable {
         dataSource.fetchCategories().map { it.toDomain() }

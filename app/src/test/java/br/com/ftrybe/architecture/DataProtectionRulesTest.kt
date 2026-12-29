@@ -24,7 +24,9 @@ class DataProtectionRulesTest {
     private fun assertNoMatch(description: String, regex: Regex, allowedFiles: Set<String> = emptySet()) {
         val violations = kotlinSources()
             .filter { it.name !in allowedFiles }
-            .flatMap { file -> codeLines(file).filter { regex.containsMatchIn(it) }.map { "${ProjectSources.describe(file)}: $it" } }
+            .flatMap { file ->
+                codeLines(file).filter { regex.containsMatchIn(it) }.map { "${ProjectSources.describe(file)}: $it" }
+            }
         assertTrue("$description: $violations", violations.isEmpty())
     }
 
@@ -61,7 +63,9 @@ class DataProtectionRulesTest {
         assertNoMatch("URLs http:// em texto claro são proibidas", Regex(""""http://"""))
         assertNoMatch(
             "Não desative a validação de certificado/hostname",
-            Regex("""X509TrustManager|HostnameVerifier|hostnameVerifier\(|sslSocketFactory\(|SSLContext\.getInstance"""),
+            Regex(
+                """X509TrustManager|HostnameVerifier|hostnameVerifier\(|sslSocketFactory\(|SSLContext\.getInstance""",
+            ),
         )
     }
 
@@ -71,7 +75,9 @@ class DataProtectionRulesTest {
     fun `sensitive data is not persisted outside the encrypted storage`() {
         assertNoMatch(
             "Persista dados sensíveis via SecureStorage (criptografado), não em SharedPreferences/arquivos",
-            Regex("""getSharedPreferences\(|PreferenceManager|preferencesDataStore\(|SQLiteOpenHelper|openFileOutput\(|FileOutputStream\(|\.writeText\(|\.writeBytes\("""),
+            Regex(
+                """getSharedPreferences\(|PreferenceManager|preferencesDataStore\(|SQLiteOpenHelper|openFileOutput\(|FileOutputStream\(|\.writeText\(|\.writeBytes\(""",
+            ),
             allowedFiles = setOf("EncryptedSecureStoreSerializer.kt"),
         )
     }

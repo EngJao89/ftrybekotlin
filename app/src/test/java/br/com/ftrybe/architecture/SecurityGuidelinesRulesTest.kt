@@ -122,8 +122,17 @@ class SecurityGuidelinesRulesTest {
         assertTrue("O template deve citar o MASVS", text.contains("MASVS"))
         assertTrue("O template deve linkar o checklist de PR", text.contains("docs/security/CHECKLIST_PR.md"))
         assertTrue("O template deve linkar o checklist de release", text.contains("docs/security/CHECKLIST_RELEASE.md"))
-        listOf("Dados", "Logs e privacidade", "Rede", "Plataforma/UI", "Dependências", "Entradas não confiáveis", "R8/release", "Verificações", "Docs")
-            .forEach { assertTrue("Item '$it' ausente do template de PR", text.contains("**$it**")) }
+        listOf(
+            "Dados",
+            "Logs e privacidade",
+            "Rede",
+            "Plataforma/UI",
+            "Dependências",
+            "Entradas não confiáveis",
+            "R8/release",
+            "Verificações",
+            "Docs",
+        ).forEach { assertTrue("Item '$it' ausente do template de PR", text.contains("**$it**")) }
         assertTrue("Template sem caixas de seleção", Regex("""- \[ \] """).findAll(text).count() >= 10)
         val broken = Regex("""\]\((?!https?:)\.\./([^)#]+)""").findAll(text)
             .map { it.groupValues[1] }
@@ -136,11 +145,20 @@ class SecurityGuidelinesRulesTest {
     @Test
     fun `mobsf static analysis runs on every pull request`() {
         val workflow = File(githubDir, "workflows/mobsf.yml").readText()
-        assertTrue("O workflow deve rodar em pull_request", Regex("""(?m)^on:\s*\n\s+pull_request:""").containsMatchIn(workflow))
-        assertTrue("O job deve se chamar mobsf (check obrigatório)", Regex("""(?m)^ {2}mobsf:""").containsMatchIn(workflow))
+        assertTrue(
+            "O workflow deve rodar em pull_request",
+            Regex("""(?m)^on:\s*\n\s+pull_request:""").containsMatchIn(workflow),
+        )
+        assertTrue(
+            "O job deve se chamar mobsf (check obrigatório)",
+            Regex("""(?m)^ {2}mobsf:""").containsMatchIn(workflow),
+        )
         assertTrue(workflow.contains("assembleRelease"))
         assertTrue(workflow.contains("mobsf-scan.sh"))
-        assertTrue("A imagem do MobSF deve estar fixada por digest", Regex("""mobsf@sha256:[0-9a-f]{64}""").containsMatchIn(workflow))
+        assertTrue(
+            "A imagem do MobSF deve estar fixada por digest",
+            Regex("""mobsf@sha256:[0-9a-f]{64}""").containsMatchIn(workflow),
+        )
         assertTrue("A chave da API não pode ser fixa", workflow.contains("openssl rand"))
         val script = File(githubDir, "scripts/mobsf-scan.sh")
         assertTrue(script.isFile)

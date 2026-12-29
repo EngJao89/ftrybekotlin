@@ -30,13 +30,12 @@ class KeystoreAuthenticatedVault(
 
     override suspend fun availability(): BiometricAvailability = availabilityChecker.check()
 
-    override suspend fun confirm(prompt: AuthPrompt): VaultResult<Unit> =
-        withAvailableAuthentication {
-            when (val authorized = authorize(prompt) { keyStore.encryptCipher() }) {
-                is Authorized.Ok -> VaultResult.Success(Unit)
-                is Authorized.Stop -> authorized.result
-            }
+    override suspend fun confirm(prompt: AuthPrompt): VaultResult<Unit> = withAvailableAuthentication {
+        when (val authorized = authorize(prompt) { keyStore.encryptCipher() }) {
+            is Authorized.Ok -> VaultResult.Success(Unit)
+            is Authorized.Stop -> authorized.result
         }
+    }
 
     override suspend fun put(name: String, secret: ByteArray, prompt: AuthPrompt): VaultResult<Unit> {
         requireValid(name)
@@ -136,8 +135,7 @@ class KeystoreAuthenticatedVault(
 
     private class Blob(val iv: ByteArray, val ciphertext: ByteArray)
 
-    private fun pack(iv: ByteArray, ciphertext: ByteArray): ByteArray =
-        byteArrayOf(iv.size.toByte()) + iv + ciphertext
+    private fun pack(iv: ByteArray, ciphertext: ByteArray): ByteArray = byteArrayOf(iv.size.toByte()) + iv + ciphertext
 
     private fun parse(blob: ByteArray): Blob? {
         val ivLength = blob.firstOrNull()?.toInt()?.and(0xFF) ?: return null

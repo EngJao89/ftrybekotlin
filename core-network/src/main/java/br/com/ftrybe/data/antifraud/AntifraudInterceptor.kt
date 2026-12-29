@@ -79,5 +79,4 @@ class AntifraudInterceptor(
 }
 
 /** Marca a requisição como sensível: o [AntifraudInterceptor] anexará os sinais assinados. */
-fun Request.Builder.sensitiveAction(action: SensitiveAction): Request.Builder =
-    tag(SensitiveAction::class.java, action)
+fun Request.Builder.sensitiveAction(action: SensitiveAction): Request.Builder = tag(SensitiveAction::class.java, action)

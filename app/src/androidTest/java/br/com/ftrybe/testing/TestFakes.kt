@@ -32,33 +32,26 @@ object TestData {
     )
 }
 
-class FakeHighlightRepository(
-    var result: Result<List<Highlight>> = Result.success(TestData.highlights),
-) : HighlightRepository {
+class FakeHighlightRepository(var result: Result<List<Highlight>> = Result.success(TestData.highlights)) :
+    HighlightRepository {
     override suspend fun getHighlights() = result
 }
 
-class FakeCategoryRepository(
-    var result: Result<List<Category>> = Result.success(TestData.categories),
-) : CategoryRepository {
+class FakeCategoryRepository(var result: Result<List<Category>> = Result.success(TestData.categories)) :
+    CategoryRepository {
     override suspend fun getCategories() = result
 }
 
-class FakeProfileRepository(
-    var result: Result<UserProfile> = Result.success(TestData.profile),
-) : ProfileRepository {
+class FakeProfileRepository(var result: Result<UserProfile> = Result.success(TestData.profile)) : ProfileRepository {
     override suspend fun getProfile() = result
 }
 
-class FakeDeviceIntegrityChecker(
-    var report: DeviceIntegrityReport = DeviceIntegrityReport.Clean,
-) : DeviceIntegrityChecker {
+class FakeDeviceIntegrityChecker(var report: DeviceIntegrityReport = DeviceIntegrityReport.Clean) :
+    DeviceIntegrityChecker {
     override suspend fun check() = report
 }
 
-class FakeAntifraudConsentRepository(
-    initial: ConsentStatus = ConsentStatus.GRANTED,
-) : AntifraudConsentRepository {
+class FakeAntifraudConsentRepository(initial: ConsentStatus = ConsentStatus.GRANTED) : AntifraudConsentRepository {
     private val state = MutableStateFlow(initial)
     override val status: Flow<ConsentStatus> = state
     override suspend fun current() = state.value

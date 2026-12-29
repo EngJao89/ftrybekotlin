@@ -16,3 +16,7 @@ ktlint_function_naming_ignore_when_annotated_with = Composable
 # O código existente usa trailing comma (declaração e chamada).
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
+
+# Convenção do README: fakes de teste ficam em testing/Fakes.kt, mesmo com uma única classe.
+[**/src/test/**/Fakes.kt]
+ktlint_standard_filename = disabled

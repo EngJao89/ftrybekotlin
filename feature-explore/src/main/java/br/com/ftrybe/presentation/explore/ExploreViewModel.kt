@@ -7,9 +7,8 @@ import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.base.NoUiEffect
 import kotlinx.coroutines.launch
 
-class ExploreViewModel(
-    private val getCategories: GetCategoriesUseCase,
-) : BaseViewModel<ExploreUiState, ExploreUiEvent, NoUiEffect>(ExploreUiState()) {
+class ExploreViewModel(private val getCategories: GetCategoriesUseCase) :
+    BaseViewModel<ExploreUiState, ExploreUiEvent, NoUiEffect>(ExploreUiState()) {
 
     init {
         load()

@@ -17,7 +17,8 @@ class PlayIntegrityRulesTest {
 
     private fun codeOf(path: String) = code(ProjectSources.file(path))
 
-    private val integrityLayers get() = ProjectSources.layer("data/integrity") + ProjectSources.layer("domain/integrity")
+    private val integrityLayers get() = ProjectSources.layer("data/integrity") +
+        ProjectSources.layer("domain/integrity")
 
     @Test
     fun `play integrity sdk is only used by the integrity data layer`() {
@@ -26,7 +27,10 @@ class PlayIntegrityRulesTest {
             .filter { "com.google.android.play.core.integrity" in code(it) }
             .map { ProjectSources.describe(it) }
             .filterNot { it.startsWith("core-network/data/integrity/") || it in allowed }
-        assertTrue("A Play Integrity API só pode ser usada em core-network/data/integrity: $violations", violations.isEmpty())
+        assertTrue(
+            "A Play Integrity API só pode ser usada em core-network/data/integrity: $violations",
+            violations.isEmpty(),
+        )
     }
 
     @Test
@@ -38,7 +42,10 @@ class PlayIntegrityRulesTest {
         val violations = ProjectSources.kotlinSources()
             .filter { verdictApi.containsMatchIn(code(it)) }
             .map { ProjectSources.describe(it) }
-        assertTrue("O veredito é validado só no servidor (decodeIntegrityToken no backend): $violations", violations.isEmpty())
+        assertTrue(
+            "O veredito é validado só no servidor (decodeIntegrityToken no backend): $violations",
+            violations.isEmpty(),
+        )
     }
 
     @Test
@@ -52,7 +59,10 @@ class PlayIntegrityRulesTest {
         assertTrue("O token deve ser pedido com o nonce do servidor", "nonces.newNonce(action)" in useCase)
         val provider = codeOf("data/integrity/PlayIntegrityTokenProvider.kt")
         assertTrue("A requisição clássica usa o nonce recebido", ".setNonce(nonce)" in provider)
-        assertTrue("A requisição informa o projeto do Google Cloud", ".setCloudProjectNumber(cloudProjectNumber)" in provider)
+        assertTrue(
+            "A requisição informa o projeto do Google Cloud",
+            ".setCloudProjectNumber(cloudProjectNumber)" in provider,
+        )
     }
 
     @Test
@@ -67,7 +77,10 @@ class PlayIntegrityRulesTest {
     @Test
     fun `the interceptor never decides, blocks or forges the server response`() {
         val interceptor = codeOf("data/integrity/PlayIntegrityInterceptor.kt")
-        assertTrue("Cabeçalhos forjados devem ser descartados", "IntegrityHeaders.requestHeaders.forEach(builder::removeHeader)" in interceptor)
+        assertTrue(
+            "Cabeçalhos forjados devem ser descartados",
+            "IntegrityHeaders.requestHeaders.forEach(builder::removeHeader)" in interceptor,
+        )
         listOf("Response.Builder", ".code(", "throw ").forEach {
             assertTrue("O interceptor não pode bloquear nem fabricar respostas ($it)", it !in interceptor)
         }
@@ -77,7 +90,10 @@ class PlayIntegrityRulesTest {
     @Test
     fun `the token is never logged`() {
         val violations = integrityLayers.flatMap { file ->
-            code(file).lines().filter { "AppLogger." in it && Regex("""(?i)token\(\)|evidence\.value|nonce\b""").containsMatchIn(it) }
+            code(file).lines().filter {
+                "AppLogger." in it &&
+                    Regex("""(?i)token\(\)|evidence\.value|nonce\b""").containsMatchIn(it)
+            }
                 .map { "${ProjectSources.describe(file)}: $it" }
         }
         assertTrue("Token e nonce não podem ir para logs: $violations", violations.isEmpty())

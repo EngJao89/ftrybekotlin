@@ -13,9 +13,7 @@ import javax.crypto.SecretKey
  * descartada junto com os dados do app ao desinstalar. Não é exigida autenticação do usuário para
  * não bloquear leituras em background.
  */
-class KeystoreKeyProvider(
-    private val alias: String = DEFAULT_ALIAS,
-) : () -> SecretKey {
+class KeystoreKeyProvider(private val alias: String = DEFAULT_ALIAS) : () -> SecretKey {
 
     @Synchronized
     override fun invoke(): SecretKey {

@@ -50,8 +50,7 @@ private class SoftwareAuthKeyStore : AuthKeyStore {
     }
 }
 
-private fun VaultResult<*>.assertSuccess() =
-    assertTrue("esperava Success, veio $this", this is VaultResult.Success<*>)
+private fun VaultResult<*>.assertSuccess() = assertTrue("esperava Success, veio $this", this is VaultResult.Success<*>)
 
 @Suppress("UNCHECKED_CAST")
 private fun <T> VaultResult<T>.value(): T = (this as VaultResult.Success<T>).value

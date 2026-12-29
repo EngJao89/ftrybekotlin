@@ -1,8 +1,8 @@
 package br.com.ftrybe.feature.welcome.di
 
 import br.com.ftrybe.core.common.di.IoDispatcher
-import br.com.ftrybe.data.datasource.WelcomeDataSource
 import br.com.ftrybe.data.datasource.LocalWelcomeDataSource
+import br.com.ftrybe.data.datasource.WelcomeDataSource
 import br.com.ftrybe.data.repository.WelcomeRepositoryImpl
 import br.com.ftrybe.domain.repository.WelcomeRepository
 import br.com.ftrybe.domain.usecase.GetWelcomeMessageUseCase

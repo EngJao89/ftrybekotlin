@@ -156,7 +156,8 @@ class AntifraudEnvelopeFactoryTest {
 
     @Test
     fun `key id identifies the public key`() {
-        val other = EcdsaPayloadSigner { KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair() }
+        val other =
+            EcdsaPayloadSigner { KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair() }
 
         assertEquals(16, signer.keyId.length)
         assertNotEquals(signer.keyId, other.keyId)

@@ -8,10 +8,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 
 /** Consentimento em memória; [error] simula falha de leitura/gravação. */
-class FakeAntifraudConsentRepository(
-    initial: ConsentStatus = ConsentStatus.UNDECIDED,
-    var error: Exception? = null,
-) : AntifraudConsentRepository {
+class FakeAntifraudConsentRepository(initial: ConsentStatus = ConsentStatus.UNDECIDED, var error: Exception? = null) :
+    AntifraudConsentRepository {
     private val state = MutableStateFlow(initial)
     override val status: Flow<ConsentStatus> = state.map { error?.let { e -> throw e } ?: it }
     override suspend fun current(): ConsentStatus = error?.let { throw it } ?: state.value

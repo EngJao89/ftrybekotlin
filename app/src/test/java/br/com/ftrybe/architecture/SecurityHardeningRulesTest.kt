@@ -41,8 +41,14 @@ class SecurityHardeningRulesTest {
             .filter { file ->
                 file.readLines().any { line ->
                     val code = line.trim()
-                    !code.startsWith("//") && !code.startsWith("*") &&
-                        (code.startsWith("import android.util.Log") || Regex("""\bLog\.[a-z]\(""").containsMatchIn(code))
+                    !code.startsWith("//") &&
+                        !code.startsWith("*") &&
+                        (
+                            code.startsWith(
+                                "import android.util.Log",
+                            ) ||
+                                Regex("""\bLog\.[a-z]\(""").containsMatchIn(code)
+                            )
                 }
             }.map { it.name }
         assertTrue("Use AppLogger em vez de android.util.Log: $violations", violations.isEmpty())
@@ -50,7 +56,8 @@ class SecurityHardeningRulesTest {
 
     @Test
     fun `no println, System out or printStackTrace in app code`() {
-        val forbidden = listOf(Regex("""\bprintln\("""), Regex("""System\.(out|err)\."""), Regex("""\.printStackTrace\("""))
+        val forbidden =
+            listOf(Regex("""\bprintln\("""), Regex("""System\.(out|err)\."""), Regex("""\.printStackTrace\("""))
         val violations = kotlinSources().flatMap { file ->
             file.readLines()
                 .filter { line -> !line.trim().startsWith("//") && !line.trim().startsWith("*") }
@@ -65,8 +72,14 @@ class SecurityHardeningRulesTest {
     @Test
     fun `release build is not debuggable and has R8 enabled for the whole app`() {
         val release = releaseBlock()
-        assertTrue("release deve ter isDebuggable = false", Regex("""isDebuggable\s*=\s*false""").containsMatchIn(release))
-        assertTrue("release deve ter optimization.enable = true", Regex("""enable\s*=\s*true""").containsMatchIn(release))
+        assertTrue(
+            "release deve ter isDebuggable = false",
+            Regex("""isDebuggable\s*=\s*false""").containsMatchIn(release),
+        )
+        assertTrue(
+            "release deve ter optimization.enable = true",
+            Regex("""enable\s*=\s*true""").containsMatchIn(release),
+        )
         assertTrue(
             "packageScope exclui o código do app da ofuscação",
             !release.contains("packageScope"),

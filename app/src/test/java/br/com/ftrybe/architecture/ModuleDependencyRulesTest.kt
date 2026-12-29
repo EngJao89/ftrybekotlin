@@ -54,10 +54,17 @@ class ModuleDependencyRulesTest {
     @Test
     fun `every module is included in settings and follows the naming convention`() {
         val included = Regex("""include\(":([\w-]+)"\)""").findAll(settings).map { it.groupValues[1] }.toSet()
-        assertEquals("Módulo com build.gradle.kts fora do settings.gradle.kts (ou vice-versa)", moduleNames.toSet(), included)
+        assertEquals(
+            "Módulo com build.gradle.kts fora do settings.gradle.kts (ou vice-versa)",
+            moduleNames.toSet(),
+            included,
+        )
         val unknown = moduleNames.filter { it != appModule && !it.startsWith("core-") && !it.startsWith("feature-") }
         assertTrue("Módulos devem ser app, core-* ou feature-*: $unknown", unknown.isEmpty())
-        assertTrue("Esperado ao menos um módulo core e um feature", coreModules.isNotEmpty() && featureModules.isNotEmpty())
+        assertTrue(
+            "Esperado ao menos um módulo core e um feature",
+            coreModules.isNotEmpty() && featureModules.isNotEmpty(),
+        )
     }
 
     @Test
@@ -78,10 +85,15 @@ class ModuleDependencyRulesTest {
     @Test
     fun `only the app depends on features`() {
         val violations = (coreModules + featureModules).flatMap { module ->
-            dependenciesOf(module).filter { it == appModule || (module.startsWith("core-") && it.startsWith("feature-")) }
+            dependenciesOf(module).filter {
+                it == appModule || (module.startsWith("core-") && it.startsWith("feature-"))
+            }
                 .map { "$module -> $it" }
         }
-        assertTrue("core-* não dependem de feature-* nem do app; ninguém depende do app: $violations", violations.isEmpty())
+        assertTrue(
+            "core-* não dependem de feature-* nem do app; ninguém depende do app: $violations",
+            violations.isEmpty(),
+        )
     }
 
     @Test
@@ -107,7 +119,10 @@ class ModuleDependencyRulesTest {
     @Test
     fun `features apply the feature convention plugin and only the app is an application`() {
         featureModules.forEach {
-            assertTrue("$it deve aplicar o convention plugin ftrybe.android.feature", "ftrybe.android.feature" in buildScript(it))
+            assertTrue(
+                "$it deve aplicar o convention plugin ftrybe.android.feature",
+                "ftrybe.android.feature" in buildScript(it),
+            )
         }
         coreModules.forEach {
             assertTrue(

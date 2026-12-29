@@ -22,10 +22,7 @@ import br.com.ftrybe.presentation.components.ObserveEffects
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun WelcomeRoute(
-    modifier: Modifier = Modifier,
-    viewModel: WelcomeViewModel = koinViewModel(),
-) {
+fun WelcomeRoute(modifier: Modifier = Modifier, viewModel: WelcomeViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -49,11 +46,7 @@ fun WelcomeRoute(
 }
 
 @Composable
-fun WelcomeScreen(
-    state: WelcomeUiState,
-    onEvent: (WelcomeUiEvent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun WelcomeScreen(state: WelcomeUiState, onEvent: (WelcomeUiEvent) -> Unit, modifier: Modifier = Modifier) {
     when {
         state.isLoading -> FTrybeLoading(modifier)
         state.message != null -> Column(

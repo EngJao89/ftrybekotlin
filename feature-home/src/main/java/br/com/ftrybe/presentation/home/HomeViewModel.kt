@@ -7,9 +7,8 @@ import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.base.NoUiEffect
 import kotlinx.coroutines.launch
 
-class HomeViewModel(
-    private val getHighlights: GetHighlightsUseCase,
-) : BaseViewModel<HomeUiState, HomeUiEvent, NoUiEffect>(HomeUiState()) {
+class HomeViewModel(private val getHighlights: GetHighlightsUseCase) :
+    BaseViewModel<HomeUiState, HomeUiEvent, NoUiEffect>(HomeUiState()) {
 
     init {
         load()

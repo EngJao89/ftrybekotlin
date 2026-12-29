@@ -25,9 +25,7 @@ import kotlinx.coroutines.launch
  *   vez ao próximo coletor, sem perda nem repetição. Colete na UI com `ObserveEffects`.
  * - **Estado derivado de fluxos frios**: use [stateInWhileSubscribed] e sobrescreva [uiState].
  */
-abstract class BaseViewModel<S : UiState, E : UiEvent, F : UiEffect>(
-    initialState: S,
-) : ViewModel() {
+abstract class BaseViewModel<S : UiState, E : UiEvent, F : UiEffect>(initialState: S) : ViewModel() {
 
     private val _uiState = MutableStateFlow(initialState)
 
