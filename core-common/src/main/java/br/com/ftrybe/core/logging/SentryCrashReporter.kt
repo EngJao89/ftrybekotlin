@@ -13,6 +13,7 @@ import io.sentry.android.core.SentryAndroid
  *
  * Sem DSN (`SENTRY_DSN` / `-Pftrybe.sentry.dsn`) o reporter fica desativado e o app funciona normalmente.
  * A inicialização automática do SDK está desligada no manifesto (`io.sentry.auto-init`).
+ * `environment` é `debug` em builds debuggable e `production` no release, para separar eventos de teste.
  */
 object SentryCrashReporter {
 
