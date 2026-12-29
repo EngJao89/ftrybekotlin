@@ -5,8 +5,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Guardrails de crash reporting e logs estruturados (FTR-47): o Sentry fica isolado em `core/logging`,
- * sem PII por padrão, sem DSN/token no código e com o mapping do R8 enviado para desofuscação.
+ * Guardrails de crash reporting e logs estruturados (FTR-47/FTR-50): o Sentry fica isolado em `core/logging`,
+ * sem PII por padrão, sem DSN/token no código, sem erro sintético no startup e com o mapping do R8
+ * enviado para desofuscação.
  */
 class ObservabilityRulesTest {
 
@@ -43,6 +44,38 @@ class ObservabilityRulesTest {
         assertTrue(!reporter.contains("isSendDefaultPii = true"))
         listOf("setBeforeSend", "setBeforeBreadcrumb", "logs.beforeSend").forEach {
             assertTrue("$it deve sanitizar os dados enviados", reporter.contains(it))
+        }
+        assertTrue(
+            "Sentry deve separar eventos de debug e production",
+            reporter.contains("""options.environment = if (isDebuggable) "debug" else "production""""),
+        )
+    }
+
+    @Test
+    fun `startup does not inject synthetic sentry failures`() {
+        val forbidden = listOf(
+            "SentryTest",
+            "sentry_test",
+            "sentry_nocrash",
+            "Sentry test crash",
+            "Sentry handled test error",
+        )
+        val violations = kotlinSources().flatMap { file ->
+            val text = file.readText()
+            forbidden.filter { token -> text.contains(token) }
+                .map { token -> "${ProjectSources.describe(file)} contém '$token'" }
+        }
+        assertTrue(
+            "Erro sintético do Sentry não pode ir para o código de produção; simule com AppLogger.e: $violations",
+            violations.isEmpty(),
+        )
+
+        listOf("MainActivity.kt", "FTrybeApplication.kt").forEach { name ->
+            val source = ProjectSources.file(name).readText()
+            assertTrue(
+                "$name não deve lançar exceção no startup (isso gera crash fatal no Sentry)",
+                !Regex("""\bthrow\s+\w*Exception\b""").containsMatchIn(source),
+            )
         }
     }
 
