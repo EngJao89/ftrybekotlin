@@ -2,6 +2,8 @@ package br.com.ftrybe.testing
 
 import br.com.ftrybe.domain.model.WelcomeMessage
 import br.com.ftrybe.domain.repository.WelcomeRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 /** Dados sintéticos para testes unitários. Nunca use dados reais de usuários. */
 object TestData {
@@ -16,8 +18,8 @@ class FakeWelcomeRepository(var result: Result<WelcomeMessage> = Result.success(
     var calls = 0
         private set
 
-    override suspend fun getWelcomeMessage(): Result<WelcomeMessage> {
+    override fun getWelcomeMessage(): Flow<Result<WelcomeMessage>> = flow {
         calls++
-        return result
+        emit(result)
     }
 }

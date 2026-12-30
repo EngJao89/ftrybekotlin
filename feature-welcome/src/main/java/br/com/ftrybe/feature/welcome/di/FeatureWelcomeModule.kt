@@ -1,5 +1,6 @@
 package br.com.ftrybe.feature.welcome.di
 
+import br.com.ftrybe.core.common.di.DefaultDispatcher
 import br.com.ftrybe.core.common.di.IoDispatcher
 import br.com.ftrybe.data.datasource.LocalWelcomeDataSource
 import br.com.ftrybe.data.datasource.WelcomeDataSource
@@ -13,7 +14,9 @@ import org.koin.dsl.module
 /** Dependências da feature welcome: fonte de dados, repositório, caso de uso e ViewModel. */
 val featureWelcomeModule = module {
     single<WelcomeDataSource> { LocalWelcomeDataSource(ioDispatcher = get(IoDispatcher)) }
-    single<WelcomeRepository> { WelcomeRepositoryImpl(dataSource = get()) }
+    single<WelcomeRepository> {
+        WelcomeRepositoryImpl(dataSource = get(), defaultDispatcher = get(DefaultDispatcher))
+    }
     factory { GetWelcomeMessageUseCase(repository = get()) }
     viewModelOf(::WelcomeViewModel)
 }

@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStoreFile
 import br.com.ftrybe.core.common.di.IoDispatcher
+import br.com.ftrybe.core.common.di.MainDispatcher
 import br.com.ftrybe.data.security.AndroidDeviceIntegrityChecker
 import br.com.ftrybe.data.security.biometric.AndroidBiometricAvailabilityChecker
 import br.com.ftrybe.data.security.biometric.AuthKeyStore
@@ -80,7 +81,9 @@ fun coreDataModule(expectedSigningSha256: String) = module {
     single<AuthKeyStore> { KeystoreAuthKeyStore(context = get<Context>()) }
     single<ProtectedBlobStore> { SecureStorageBlobStore(storage = get()) }
     single<BiometricAvailabilityChecker> { AndroidBiometricAvailabilityChecker(context = get<Context>()) }
-    single<CipherAuthenticator> { BiometricPromptAuthenticator(activities = get()) }
+    single<CipherAuthenticator> {
+        BiometricPromptAuthenticator(activities = get(), mainDispatcher = get(MainDispatcher))
+    }
     single<AuthenticatedVault> {
         KeystoreAuthenticatedVault(
             keyStore = get(),

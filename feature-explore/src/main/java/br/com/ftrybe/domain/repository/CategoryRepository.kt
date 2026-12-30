@@ -1,7 +1,8 @@
 package br.com.ftrybe.domain.repository
 
 import br.com.ftrybe.domain.model.Category
+import kotlinx.coroutines.flow.Flow
 
 interface CategoryRepository {
-    suspend fun getCategories(): Result<List<Category>>
+    fun getCategories(): Flow<Result<List<Category>>>
 }

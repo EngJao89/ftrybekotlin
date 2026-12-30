@@ -5,6 +5,7 @@ import br.com.ftrybe.domain.usecase.GetCategoriesUseCase
 import br.com.ftrybe.presentation.base.BaseViewModel
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.base.NoUiEffect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ExploreViewModel(private val getCategories: GetCategoriesUseCase) :
@@ -23,7 +24,7 @@ class ExploreViewModel(private val getCategories: GetCategoriesUseCase) :
     private fun load() {
         setState { copy(content = LoadState.Loading) }
         viewModelScope.launch {
-            getCategories()
+            getCategories().first()
                 .onSuccess { setState { copy(content = LoadState.Success(it)) } }
                 .onFailure { setState { copy(content = LoadState.Error) } }
         }

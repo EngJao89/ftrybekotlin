@@ -143,7 +143,7 @@ MVVM + Clean Architecture, modularizada (FTR-28) em `app`, `core-*` e `feature-*
 | Módulo | Conteúdo |
 | --- | --- |
 | `:app` | Raiz de composição: `MainActivity`, `FTrybeApplication`, navegação (`AppRoute`, `FTrybeNavHost`, `MainScreen`), `di/AppModules.kt` (junta os módulos Koin), manifesto, R8 e assinatura. Testes de arquitetura |
-| `:core-common` | Logs estruturados e crash reporting (`AppLogger`, Sentry), `runCatchingCancellable`, `IoDispatcher` |
+| `:core-common` | Logs estruturados e crash reporting (`AppLogger`, Sentry), `runCatchingCancellable`, `flowResult`, `IoDispatcher`, `DefaultDispatcher`, `MainDispatcher` |
 | `:core-ui` | Base de apresentação: `BaseViewModel`, `LoadState`, `UiContract`, `LoadStateContent`, `ObserveEffects`, `TestTags` |
 | `:core-data` | Armazenamento criptografado (`SecureStorage`, DataStore + Keystore), criptografia, integridade do aparelho (root/debug/emulador/assinatura) e cofre biométrico (`domain/auth`) |
 | `:core-network` | `SecureHttpClientFactory` (TLS 1.2+) e antifraude (sinais assinados, consentimento, `AntifraudInterceptor`) |
@@ -197,6 +197,18 @@ recompila ela e o `:app`.
 
 `Screen` → `onEvent(UiEvent)` → `ViewModel` → `UseCase` → `Repository` (interface) → `RepositoryImpl` → `DataSource`.
 O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (eventos únicos, como snackbar).
+
+### Camada de dados assíncrona (FTR-32)
+
+- **Dispatchers injetáveis**: `coreCommonModule` registra `IoDispatcher` (`Dispatchers.IO`), `DefaultDispatcher`
+  (`Dispatchers.Default`) e `MainDispatcher` (`Dispatchers.Main`). Fontes de dados usam I/O; repositórios
+  mapeiam no Default; o `BiometricPrompt` roda no Main. Nos testes, substitua o dispatcher injetado.
+- **Repositórios em Flow**: as interfaces de conteúdo (`HighlightRepository`, `CategoryRepository`,
+  `ProfileRepository`, `WelcomeRepository`) expõem `Flow<Result<T>>`. Use cases devolvem o mesmo fluxo;
+  o ViewModel coleta com `viewModelScope` (cancelamento estruturado ao sair da tela).
+- **Erros e timeout**: `flowResult` aplica `withTimeout` (`DATA_LOAD_TIMEOUT_MS`) e `runCatchingCancellable`.
+  Falhas e timeout viram `Result.failure`; `CancellationException` é relançada. `GlobalScope` é proibido
+  (`DataLayerRulesTest`).
 
 ### Estado e eventos de UI (StateFlow / Channel)
 

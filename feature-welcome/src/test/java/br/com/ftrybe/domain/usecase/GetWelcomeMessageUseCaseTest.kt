@@ -2,10 +2,12 @@ package br.com.ftrybe.domain.usecase
 
 import br.com.ftrybe.domain.repository.WelcomeRepository
 import br.com.ftrybe.testing.TestData
-import io.mockk.coEvery
-import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import java.io.IOException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -18,25 +20,25 @@ class GetWelcomeMessageUseCaseTest {
 
     @Test
     fun `returns the welcome message from the repository`() = runTest {
-        coEvery { repository.getWelcomeMessage() } returns Result.success(TestData.welcomeMessage)
+        every { repository.getWelcomeMessage() } returns flowOf(Result.success(TestData.welcomeMessage))
 
-        assertEquals(TestData.welcomeMessage, useCase().getOrThrow())
-        coVerify(exactly = 1) { repository.getWelcomeMessage() }
+        assertEquals(TestData.welcomeMessage, useCase().first().getOrThrow())
+        verify(exactly = 1) { repository.getWelcomeMessage() }
     }
 
     @Test
     fun `propagates the repository failure unchanged`() = runTest {
         val error = IOException("offline")
-        coEvery { repository.getWelcomeMessage() } returns Result.failure(error)
+        every { repository.getWelcomeMessage() } returns flowOf(Result.failure(error))
 
-        assertSame(error, useCase().exceptionOrNull())
+        assertSame(error, useCase().first().exceptionOrNull())
     }
 
     @Test
     fun `keeps blank fields as returned by the repository`() = runTest {
         val blank = TestData.welcomeMessage.copy(title = "", description = "")
-        coEvery { repository.getWelcomeMessage() } returns Result.success(blank)
+        every { repository.getWelcomeMessage() } returns flowOf(Result.success(blank))
 
-        assertEquals(blank, useCase().getOrThrow())
+        assertEquals(blank, useCase().first().getOrThrow())
     }
 }

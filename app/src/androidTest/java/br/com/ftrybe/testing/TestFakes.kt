@@ -14,6 +14,7 @@ import br.com.ftrybe.domain.security.DeviceIntegrityChecker
 import br.com.ftrybe.domain.security.DeviceIntegrityReport
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /** Dados determinísticos usados pelos testes de UI (nunca dados reais do usuário). */
 object TestData {
@@ -34,16 +35,16 @@ object TestData {
 
 class FakeHighlightRepository(var result: Result<List<Highlight>> = Result.success(TestData.highlights)) :
     HighlightRepository {
-    override suspend fun getHighlights() = result
+    override fun getHighlights() = flowOf(result)
 }
 
 class FakeCategoryRepository(var result: Result<List<Category>> = Result.success(TestData.categories)) :
     CategoryRepository {
-    override suspend fun getCategories() = result
+    override fun getCategories() = flowOf(result)
 }
 
 class FakeProfileRepository(var result: Result<UserProfile> = Result.success(TestData.profile)) : ProfileRepository {
-    override suspend fun getProfile() = result
+    override fun getProfile() = flowOf(result)
 }
 
 class FakeDeviceIntegrityChecker(var report: DeviceIntegrityReport = DeviceIntegrityReport.Clean) :
