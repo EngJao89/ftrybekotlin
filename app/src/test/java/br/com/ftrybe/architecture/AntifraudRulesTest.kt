@@ -10,7 +10,7 @@ import org.junit.Test
  */
 class AntifraudRulesTest {
 
-    /** Manifestos de todos os módulos: as permissões do antifraude vivem no `core-network` e são mescladas no app. */
+    /** Manifesto do app: as permissões do antifraude são declaradas aqui. */
     private val manifest get() = ProjectSources.moduleDirs
         .map { File(it, "src/main/AndroidManifest.xml") }
         .filter { it.isFile }
@@ -28,7 +28,7 @@ class AntifraudRulesTest {
 
     @Test
     fun `http client always carries the antifraud interceptor`() {
-        val modules = source("core/network/di/CoreNetworkModule.kt")
+        val modules = source("di/CoreNetworkModule.kt")
         assertTrue(
             "O OkHttpClient do app deve registrar o AntifraudInterceptor",
             Regex("""SecureHttpClientFactory\.create\s*\{[^}]*AntifraudInterceptor""").containsMatchIn(modules),

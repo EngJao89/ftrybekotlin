@@ -41,14 +41,14 @@ App                                    Backend FTrybe                          G
  | <---- resposta + X-FTrybe-Integrity-Decision                               |
 ```
 
-No app (módulo `core-network`):
+No app (`data/integrity`):
 
 - `RequestIntegrityEvidenceUseCase` (`domain/integrity`): busca o nonce no servidor e pede o token. Nunca lança;
   qualquer falha vira um motivo (`IntegrityUnavailableReason`).
 - `HttpIntegrityNonceSource`, `PlayIntegrityTokenProvider` e `PlayIntegrityInterceptor` (`data/integrity`). O
   interceptor está no único `OkHttpClient` do app e só age em requisições marcadas com `sensitiveAction(...)`, as
   mesmas do antifraude. Ele **falha aberto** e nunca altera a resposta: quem bloqueia é o servidor.
-- A decisão devolvida vai para o `IntegrityDecisionStore` (só em memória) e o `feature-security` mostra o aviso
+- A decisão devolvida vai para o `IntegrityDecisionStore` (só em memória) e `presentation/security` mostra o aviso
   correspondente (`IntegrityDecisionNotice`).
 
 ## 3. Contrato: emissão do nonce
@@ -128,8 +128,8 @@ Um sinal isolado do aparelho (FTR-45) nunca bloqueia sozinho; o veredito da Play
 ## 6. Como evoluir
 
 - **Nova operação sensível**: use `sensitiveAction(...)`; o token e os sinais antifraude são anexados sozinhos.
-- **Ainda não há API real nem `INTERNET` no manifesto**: a permissão entra junto com a primeira chamada sensível
-  (login/pagamento), assim como o endpoint de nonce.
+- **Ainda não há API real**: `INTERNET` já está no manifesto (Sentry e Firebase Performance). A primeira chamada
+  sensível (login/pagamento) e o endpoint de nonce entram juntos.
 - **Requisição padrão (Standard API)**: se a latência virar problema, migre para `StandardIntegrityManager` com
   `requestHash` do corpo; o contrato de decisão (seção 5) continua o mesmo.
 - Mudou o fluxo? Atualize este documento, a linha RESILIENCE-1/2 do [MASVS.md](MASVS.md) e o `PlayIntegrityRulesTest`.

@@ -3,51 +3,43 @@ package br.com.ftrybe.architecture
 import java.io.File
 
 /**
- * Acesso aos fontes de TODOS os módulos de produção (FTR-28): `app`, `core-*` e `feature-*`.
+ * Acesso aos fontes de produção do `:app`.
  *
- * Os testes de arquitetura vivem no `:app` (a raiz de composição enxerga o projeto inteiro) e rodam com o
- * diretório de trabalho em `app/`. O pacote `br.com.ftrybe` é o mesmo em todos os módulos, então
- * [file] e [layer] procuram o caminho relativo ao pacote em qualquer módulo.
+ * Os testes de arquitetura rodam com o diretório de trabalho em `app/`. [file] e [layer] procuram o
+ * caminho relativo ao pacote `br.com.ftrybe`.
  *
- * O `core-designsystem` fica de fora de propósito: ele É o design system (usa Material 3 direto) e tem
- * as próprias regras em `DesignSystemComponentRulesTest`.
+ * O pacote `core/designsystem` entra na varredura; as regras de uso de Material 3 ficam em
+ * `DesignSystemUsageRulesTest`, que ignora esse pacote de propósito (ele É o design system).
  */
 internal object ProjectSources {
     private const val PACKAGE_PATH = "src/main/java/br/com/ftrybe"
-    private val excludedModules = setOf("core-designsystem")
 
     val rootDir = File("..")
 
-    /** Diretórios dos módulos Gradle com código de produção, ordenados por nome. */
-    val moduleDirs: List<File> by lazy {
-        rootDir.listFiles { file -> file.isDirectory && File(file, PACKAGE_PATH).isDirectory }
-            .orEmpty()
-            .filter { it.name !in excludedModules }
-            .sortedBy { it.name }
-    }
+    /** Diretório do módulo Gradle com código de produção. */
+    val moduleDirs: List<File> by lazy { listOf(File(".")) }
 
-    /** Raiz do pacote `br.com.ftrybe` de cada módulo. */
+    /** Raiz do pacote `br.com.ftrybe`. */
     val sourceRoots: List<File> by lazy { moduleDirs.map { File(it, PACKAGE_PATH) } }
 
     fun kotlinSources(): List<File> = sourceRoots.flatMap { root ->
         root.walkTopDown().filter { it.extension == "kt" }.toList()
     }
 
-    /** Arquivos `.kt` de uma camada/pacote (ex.: `domain`, `data/security/biometric`) em todos os módulos. */
+    /** Arquivos `.kt` de uma camada/pacote (ex.: `domain`, `data/security/biometric`). */
     fun layer(path: String): List<File> = sourceRoots.map { File(it, path) }.filter { it.isDirectory }
         .flatMap { dir -> dir.walkTopDown().filter { it.extension == "kt" }.toList() }
 
-    /** Localiza um arquivo pelo caminho relativo ao pacote; falha se não existir ou se existir em mais de um módulo. */
+    /** Localiza um arquivo pelo caminho relativo ao pacote; falha se não existir. */
     fun file(relativePath: String): File {
         val found = sourceRoots.map { File(it, relativePath) }.filter { it.isFile }
         check(found.size == 1) { "Esperado exatamente 1 arquivo para '$relativePath', encontrados: $found" }
         return found.single()
     }
 
-    /** Nome do módulo + caminho relativo ao pacote, para mensagens de erro (ex.: `feature-home/presentation/home/HomeScreen.kt`). */
+    /** Caminho relativo ao pacote, para mensagens de erro (ex.: `presentation/home/HomeScreen.kt`). */
     fun describe(file: File): String {
         val root = sourceRoots.first { file.canonicalPath.startsWith(it.canonicalPath + File.separator) }
-        val module = moduleDirs.first { root.canonicalPath.startsWith(it.canonicalPath + File.separator) }
-        return "${module.name}/${file.relativeTo(root).invariantSeparatorsPath}"
+        return file.relativeTo(root).invariantSeparatorsPath
     }
 }

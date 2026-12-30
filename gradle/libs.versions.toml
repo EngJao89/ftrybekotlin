@@ -23,6 +23,10 @@ kover = "0.9.11"
 biometric = "1.4.0"
 fragment = "1.9.2"
 playIntegrity = "1.7.0"
+firebaseBom = "35.3.0"
+profileinstaller = "1.4.1"
+benchmark = "1.5.0"
+uiautomator = "2.3.0"
 
 [libraries]
 # Usado apenas pelo build-logic (convention plugins).
@@ -63,6 +67,11 @@ play-integrity = { group = "com.google.android.play", name = "integrity", versio
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 sentry-android = { group = "io.sentry", name = "sentry-android", version.ref = "sentry" }
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
+firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
+firebase-perf = { group = "com.google.firebase", name = "firebase-perf" }
+androidx-profileinstaller = { group = "androidx.profileinstaller", name = "profileinstaller", version.ref = "profileinstaller" }
+androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "benchmark" }
+androidx-uiautomator = { group = "androidx.test.uiautomator", name = "uiautomator", version.ref = "uiautomator" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

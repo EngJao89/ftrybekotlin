@@ -92,4 +92,3 @@ jobs:
           name: ui-test-reports
           path: |
             app/build/reports/androidTests/
-            core-designsystem/build/reports/androidTests/

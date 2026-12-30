@@ -20,9 +20,5 @@ gradlePlugin {
             id = "ftrybe.android.library.compose"
             implementationClass = "AndroidLibraryComposeConventionPlugin"
         }
-        register("androidFeature") {
-            id = "ftrybe.android.feature"
-            implementationClass = "AndroidFeatureConventionPlugin"
-        }
     }
 }

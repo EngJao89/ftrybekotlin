@@ -11,6 +11,13 @@
         <package android:name="com.thirdparty.superuser" />
     </queries>
 
+    <!-- Antifraude (FTR-46): VPN pela rede ativa (permissão normal) e localização APROXIMADA, opcional e só
+         usada com consentimento. Nunca declare ACCESS_FINE_LOCATION (minimização, LGPD). -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Sentry (FTR-47) e Firebase Performance (FTR-48): envio de falhas e métricas. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".FTrybeApplication"
         android:allowBackup="false"
@@ -26,6 +33,13 @@
         <meta-data
             android:name="io.sentry.auto-init"
             android:value="false" />
+
+        <!-- Firebase Performance (FTR-48): inicialização manual; inativo sem App ID/API key/Project ID. -->
+        <provider
+            android:name="com.google.firebase.provider.FirebaseInitProvider"
+            android:authorities="${applicationId}.firebaseinitprovider"
+            android:exported="false"
+            tools:node="remove" />
 
         <activity
             android:name=".MainActivity"

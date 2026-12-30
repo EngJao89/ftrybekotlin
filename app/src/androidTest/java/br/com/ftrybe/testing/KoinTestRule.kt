@@ -2,10 +2,10 @@ package br.com.ftrybe.testing
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import br.com.ftrybe.core.common.di.coreCommonModule
-import br.com.ftrybe.core.data.di.coreDataDomainModule
-import br.com.ftrybe.core.network.di.coreNetworkDomainModule
 import br.com.ftrybe.di.appModules
+import br.com.ftrybe.di.coreCommonModule
+import br.com.ftrybe.di.coreDataDomainModule
+import br.com.ftrybe.di.coreNetworkDomainModule
 import br.com.ftrybe.di.featureModules
 import br.com.ftrybe.domain.antifraud.AntifraudConsentRepository
 import br.com.ftrybe.domain.antifraud.DeviceIdProvider

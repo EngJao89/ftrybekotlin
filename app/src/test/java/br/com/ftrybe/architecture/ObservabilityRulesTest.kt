@@ -105,4 +105,14 @@ class ObservabilityRulesTest {
         assertTrue(buildScript.contains("includeProguardMapping.set(true)"))
         assertTrue(buildScript.contains("autoUploadProguardMapping"))
     }
+
+    @Test
+    fun `performance traces do not attach user identity`() {
+        val firebase = ProjectSources.file("core/performance/FirebasePerformanceMonitoring.kt").readText()
+        assertTrue(!firebase.contains("setUserId"))
+        assertTrue(firebase.contains("isPerformanceCollectionEnabled = true"))
+        val tracer = ProjectSources.file("core/performance/FirebasePerformanceTracer.kt").readText()
+        assertTrue(tracer.contains("LogSanitizer.sanitizeAttribute"))
+        assertTrue(tracer.contains("NetworkUrlSanitizer.sanitize"))
+    }
 }

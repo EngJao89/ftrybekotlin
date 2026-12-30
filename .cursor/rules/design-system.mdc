@@ -1,24 +1,24 @@
 ---
-description: Design system (core-designsystem) — features usam só tema, tokens e componentes FTrybe*
+description: Design system (core/designsystem) — telas usam só tema, tokens e componentes FTrybe*
 alwaysApply: true
 ---
 
 # Design system (FTR-29)
 
-Toda UI do app é montada com o módulo `core-designsystem` (detalhes em `core-designsystem/README.md`).
+Toda UI do app é montada com o pacote `core/designsystem` (detalhes em `docs/DESIGN_SYSTEM.md`).
 
 - **Componentes**: use `FTrybeButton`, `FTrybeTextField`, `FTrybeCard`, `FTrybeTopBar`, `FTrybeLoading`,
-  `FTrybeErrorState`, `FTrybeEmptyState`, `FTrybeListItem`, `FTrybeAvatar`, `FTrybeNavigationBar`,
-  `FTrybeScaffold`, `FTrybeAlertDialog`. De `androidx.compose.material3`, as features só podem importar
-  `Text` e `SnackbarHostState`. Faltou um componente? Crie-o no módulo, não na feature.
-- **Tokens**: `FTrybeTheme.colors`, `.typography`, `.shapes`, `.spacing`, `.sizes`. Proibido nas features:
-  `MaterialTheme`, `Color(0x...)`, `import androidx.compose.ui.unit.dp`.
+ `FTrybeErrorState`, `FTrybeEmptyState`, `FTrybeListItem`, `FTrybeAvatar`, `FTrybeNavigationBar`,
+ `FTrybeScaffold`, `FTrybeAlertDialog`. De `androidx.compose.material3`, as telas só podem importar
+ `Text` e `SnackbarHostState`. Faltou um componente? Crie-o em `core/designsystem`, não na tela.
+- **Tokens**: `FTrybeTheme.colors`, `.typography`, `.shapes`, `.spacing`, `.sizes`. Proibido nas telas
+ e no restante da UI do app: `MaterialTheme`, `Color(0x...)`, `import androidx.compose.ui.unit.dp`.
 - **Previews**: `@FTrybePreviews` (claro + escuro) em todo componente público e em toda `*Screen`
   (loading, erro, vazio e conteúdo). Não use `@Preview` cru no app.
-- **Novo componente** (`core-designsystem/.../component/FTrybe<Nome>.kt`): prefixo `FTrybe`,
-  `modifier: Modifier = Modifier`, textos por parâmetro (padrões em `res/values/strings.xml` do módulo),
+- **Novo componente** (`core/designsystem/.../component/FTrybe<Nome>.kt`): prefixo `FTrybe`,
+  `modifier: Modifier = Modifier`, textos por parâmetro (padrões em `app/src/main/res/values/strings.xml`),
   ícones decorativos com `contentDescription = null`, preview no mesmo arquivo, tag em `FTrybeTestTags`
-  quando testável, teste em `FTrybeComponentsTest` e linha na tabela do README do módulo.
+  quando testável, teste em `FTrybeComponentsTest` e linha na tabela de `docs/DESIGN_SYSTEM.md`.
 - Telas dentro do `MainScreen` usam `FTrybeTopBar(windowInsets = WindowInsets(0))`.
 
 ```kotlin
