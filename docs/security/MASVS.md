@@ -49,7 +49,7 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
 | STORAGE-1: armazena dados sensíveis com segurança | L1 | Atendido | AES-256-GCM com chave do Keystore: `app/src/main/java/br/com/ftrybe/data/storage/DataStoreSecureStorage.kt`, `app/src/main/java/br/com/ftrybe/data/security/crypto/AesGcmDataCipher.kt`. Guardrail: `DataProtectionRulesTest` (proíbe SharedPreferences/arquivos em claro) |
-| STORAGE-2: evita vazamento de dados sensíveis | L2 | Atendido | Backup e transferência desativados (`app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`), `FLAG_SECURE` (`app/src/main/java/br/com/ftrybe/presentation/security/SecureWindow.kt`), logs sanitizados (`app/src/main/java/br/com/ftrybe/core/logging/LogSanitizer.kt`) e sem PII no Sentry. Revisar cache de teclado/autofill quando existir tela de login |
+| STORAGE-2: evita vazamento de dados sensíveis | L2 | Atendido | Backup e transferência desativados (`app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`), `FLAG_SECURE` (`app/src/main/java/br/com/ftrybe/presentation/security/SecureWindow.kt`), logs sanitizados (`app/src/main/java/br/com/ftrybe/core/logging/LogSanitizer.kt`) e sem PII no Sentry nem no Firebase Performance (`ObservabilityRulesTest`). Revisar cache de teclado/autofill quando existir tela de login |
 
 ### MASVS-CRYPTO: criptografia
 
@@ -70,7 +70,7 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
-| NETWORK-1: todo o tráfego protegido | L1 | Atendido | Sem texto claro, só CAs do sistema (`app/src/main/res/xml/network_security_config.xml`) e cliente único `app/src/main/java/br/com/ftrybe/data/network/SecureHttpClientFactory.kt` com TLS 1.2/1.3. Guardrail: `DataProtectionRulesTest` |
+| NETWORK-1: todo o tráfego protegido | L1 | Atendido | Sem texto claro, só CAs do sistema (`app/src/main/res/xml/network_security_config.xml`) e cliente único `app/src/main/java/br/com/ftrybe/data/network/SecureHttpClientFactory.kt` com TLS 1.2/1.3. `INTERNET` no manifesto (`app/src/main/AndroidManifest.xml`) para Sentry e Firebase Performance. Guardrail: `DataProtectionRulesTest` |
 | NETWORK-2: *pinning* de identidade dos endpoints | L2 | Pendente | Depende do host real da API e tem task própria ("Certificate pinning"). Quando existir, use pins com backup e rotação planejada; não desative a validação de certificado |
 
 ### MASVS-PLATFORM: interação com a plataforma
@@ -104,7 +104,7 @@ Evidências entre crases que parecem caminhos de arquivo são verificadas pelo `
 | Controle | Perfil | Status | Evidência e observações |
 | --- | --- | --- | --- |
 | PRIVACY-1: minimiza acesso a dados e recursos | P | Atendido | Só localização aproximada, sem identificadores de hardware, coleta condicionada ao consentimento (`app/src/test/java/br/com/ftrybe/architecture/AntifraudRulesTest.kt`) |
-| PRIVACY-2: impede a identificação do usuário | P | Atendido | ID do aparelho aleatório e revogável, Sentry sem usuário, IP ou screenshots (`ObservabilityRulesTest`) |
+| PRIVACY-2: impede a identificação do usuário | P | Atendido | ID do aparelho aleatório e revogável, Sentry sem usuário, IP ou screenshots, Firebase Performance sem usuário e com URL de rede sanitizada (`ObservabilityRulesTest`, `app/src/main/java/br/com/ftrybe/core/performance/NetworkUrlSanitizer.kt`) |
 | PRIVACY-3: transparente sobre a coleta | P | Parcial | Pedido de consentimento explícito com a finalidade. Falta o link da política de privacidade (obrigatório para a Play Store) |
 | PRIVACY-4: controle do usuário sobre os dados | P | Atendido | Revogar o consentimento no Perfil apaga o ID do aparelho (`app/src/main/java/br/com/ftrybe/domain/antifraud/AntifraudConsentUseCases.kt`) |
 
@@ -152,7 +152,7 @@ um novo achado, registre aqui: regra do MobSF, motivo, dono e data de revisão. 
 | `ProfileInstallReceiver` exportado (protegido por `DUMP`) | Aviso | Aceito | Componente do AndroidX (Baseline Profiles), exige a permissão `DUMP`, que só o sistema/`adb` possui |
 | "Pode pedir root", SHA-1, RNG inseguro, leitura/escrita em armazenamento externo | Aviso | Aceito | Strings de caminhos `su` do `RootDetector` (a *detecção* de root) e código das bibliotecas (Sentry/AndroidX); o app não usa SHA-1 nem `java.util.Random`, nem grava em armazenamento externo |
 | "Segredos/dados sensíveis hardcoded" | Aviso | Aceito | Falsos positivos: nomes de chaves de armazenamento (`antifraud_consent`), constantes de bibliotecas e símbolos de bibliotecas nativas (Sentry NDK). Nenhum segredo no código (`ObservabilityRulesTest`) |
-| Privacy Trackers | Aviso | Aceito | Sentry (crash reporting) sem PII, ver FTR-47 |
+| Privacy Trackers | Aviso | Aceito | Sentry (crash reporting) sem PII, ver FTR-47; Firebase Performance (FTR-48) sem usuário nem Analytics, URLs sanitizadas |
 
 ## Como manter este documento
 

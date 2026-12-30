@@ -10,7 +10,7 @@ import org.junit.Test
  *
  * - O Gradle tem só o `:app`; telas e infraestrutura vivem nas camadas compartilhadas
  *   (`data`, `domain`, `presentation`, `di`, `core`).
- * - SDKs sensíveis ficam isolados no pacote dono (Sentry, biometria, DataStore, OkHttp, Play Integrity).
+ * - SDKs sensíveis ficam isolados no pacote dono (Sentry, Firebase, biometria, DataStore, OkHttp, Play Integrity).
  *
  * Veja a seção "Arquitetura" do README antes de alterar estas regras.
  */
@@ -85,6 +85,7 @@ class ModuleDependencyRulesTest {
             "androidx.datastore" to setOf("data/storage", "di/CoreDataModule.kt"),
             "okhttp3" to setOf("data/network", "data/antifraud", "data/integrity", "di/CoreNetworkModule.kt"),
             "com.google.android.play.core.integrity" to setOf("data/integrity", "di/CoreNetworkModule.kt"),
+            "com.google.firebase" to setOf("core/performance"),
         )
     }
 }

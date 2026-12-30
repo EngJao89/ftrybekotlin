@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.fragment.app.FragmentActivity
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
+import br.com.ftrybe.core.performance.AppStartupMonitor
 import br.com.ftrybe.presentation.antifraud.AntifraudConsentRoute
 import br.com.ftrybe.presentation.main.MainRoute
 import br.com.ftrybe.presentation.security.DeviceIntegrityWarningRoute
@@ -22,6 +23,10 @@ class MainActivity : FragmentActivity() {
                 AntifraudConsentRoute()
                 DeviceIntegrityWarningRoute()
             }
+        }
+        window.decorView.post {
+            AppStartupMonitor.onFirstFrame()
+            reportFullyDrawn()
         }
     }
 }

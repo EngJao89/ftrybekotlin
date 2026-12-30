@@ -17,15 +17,18 @@ import br.com.ftrybe.core.designsystem.component.FTrybeListItem
 import br.com.ftrybe.core.designsystem.component.FTrybeTopBar
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
+import br.com.ftrybe.core.performance.PerformanceTraces
 import br.com.ftrybe.domain.model.Category
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
 import br.com.ftrybe.presentation.components.TestTags
+import br.com.ftrybe.presentation.components.TraceScreenLoad
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun ExploreRoute(modifier: Modifier = Modifier, viewModel: ExploreViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TraceScreenLoad(PerformanceTraces.SCREEN_EXPLORE, ready = state.content !is LoadState.Loading)
     ExploreScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
 }
 

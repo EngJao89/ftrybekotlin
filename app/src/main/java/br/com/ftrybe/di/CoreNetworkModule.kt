@@ -15,6 +15,7 @@ import br.com.ftrybe.data.integrity.InMemoryIntegrityDecisionStore
 import br.com.ftrybe.data.integrity.PlayIntegrityConfig
 import br.com.ftrybe.data.integrity.PlayIntegrityInterceptor
 import br.com.ftrybe.data.integrity.PlayIntegrityTokenProvider
+import br.com.ftrybe.data.network.PerformanceHttpInterceptor
 import br.com.ftrybe.data.network.SecureHttpClientFactory
 import br.com.ftrybe.domain.antifraud.ActionVelocityTracker
 import br.com.ftrybe.domain.antifraud.AntifraudConsentRepository
@@ -50,6 +51,7 @@ fun coreNetworkModule(playIntegrity: PlayIntegrityConfig) = module {
     // (FTR-44) e antifraude (FTR-46) só agem em requisições marcadas com `sensitiveAction(...)`.
     single<OkHttpClient> {
         SecureHttpClientFactory.create {
+            addInterceptor(PerformanceHttpInterceptor())
             addInterceptor(get<PlayIntegrityInterceptor>())
             addInterceptor(get<AntifraudInterceptor>())
         }

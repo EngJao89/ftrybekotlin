@@ -27,6 +27,10 @@ jobs:
       FTRYBE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      # Firebase Performance (FTR-48): vazios = coleta desligada. FIREBASE_APP_ID já existe para App Distribution.
+      FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+      FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
       # Play Integrity (FTR-44): identificadores públicos, não segredos. Vazios = atestação desligada.
       PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: ${{ vars.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER }}
       PLAY_INTEGRITY_NONCE_URL: ${{ vars.PLAY_INTEGRITY_NONCE_URL }}

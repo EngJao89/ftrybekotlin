@@ -128,8 +128,8 @@ Um sinal isolado do aparelho (FTR-45) nunca bloqueia sozinho; o veredito da Play
 ## 6. Como evoluir
 
 - **Nova operação sensível**: use `sensitiveAction(...)`; o token e os sinais antifraude são anexados sozinhos.
-- **Ainda não há API real nem `INTERNET` no manifesto**: a permissão entra junto com a primeira chamada sensível
-  (login/pagamento), assim como o endpoint de nonce.
+- **Ainda não há API real**: `INTERNET` já está no manifesto (Sentry e Firebase Performance). A primeira chamada
+  sensível (login/pagamento) e o endpoint de nonce entram juntos.
 - **Requisição padrão (Standard API)**: se a latência virar problema, migre para `StandardIntegrityManager` com
   `requestHash` do corpo; o contrato de decisão (seção 5) continua o mesmo.
 - Mudou o fluxo? Atualize este documento, a linha RESILIENCE-1/2 do [MASVS.md](MASVS.md) e o `PlayIntegrityRulesTest`.
