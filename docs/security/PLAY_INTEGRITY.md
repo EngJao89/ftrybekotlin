@@ -41,14 +41,14 @@ App                                    Backend FTrybe                          G
  | <---- resposta + X-FTrybe-Integrity-Decision                               |
 ```
 
-No app (módulo `core-network`):
+No app (`data/integrity`):
 
 - `RequestIntegrityEvidenceUseCase` (`domain/integrity`): busca o nonce no servidor e pede o token. Nunca lança;
   qualquer falha vira um motivo (`IntegrityUnavailableReason`).
 - `HttpIntegrityNonceSource`, `PlayIntegrityTokenProvider` e `PlayIntegrityInterceptor` (`data/integrity`). O
   interceptor está no único `OkHttpClient` do app e só age em requisições marcadas com `sensitiveAction(...)`, as
   mesmas do antifraude. Ele **falha aberto** e nunca altera a resposta: quem bloqueia é o servidor.
-- A decisão devolvida vai para o `IntegrityDecisionStore` (só em memória) e o `feature-security` mostra o aviso
+- A decisão devolvida vai para o `IntegrityDecisionStore` (só em memória) e `presentation/security` mostra o aviso
   correspondente (`IntegrityDecisionNotice`).
 
 ## 3. Contrato: emissão do nonce

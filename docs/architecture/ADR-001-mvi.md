@@ -67,4 +67,4 @@ mapeamento `ProfileUiEvent` → `ProfileIntent` na Route. Para Home ou Explore e
    unidirecional.
 2. **Manter só MVVM, sem POC.** Descartado: a tarefa pede uma prova de conceito funcional.
 3. **MVI com biblioteca externa.** Descartado: o contrato interno reutiliza `StateFlow` / `Channel` já
-   padronizados no `core-ui`.
+   padronizados em `presentation/mvi`.

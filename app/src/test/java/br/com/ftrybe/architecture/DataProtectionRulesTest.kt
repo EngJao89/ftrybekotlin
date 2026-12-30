@@ -93,7 +93,7 @@ class DataProtectionRulesTest {
             "O serializer deve criptografar ao gravar e descriptografar ao ler",
             serializer.contains("cipher.encrypt(") && serializer.contains("cipher.decrypt("),
         )
-        val modules = ProjectSources.file("core/data/di/CoreDataModule.kt").readText()
+        val modules = ProjectSources.file("di/CoreDataModule.kt").readText()
         assertTrue(
             "O DI deve usar a chave do Keystore e o serializer criptografado",
             modules.contains("KeystoreKeyProvider()") && modules.contains("EncryptedSecureStoreSerializer("),

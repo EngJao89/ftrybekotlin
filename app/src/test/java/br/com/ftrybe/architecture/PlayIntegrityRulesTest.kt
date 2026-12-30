@@ -22,13 +22,13 @@ class PlayIntegrityRulesTest {
 
     @Test
     fun `play integrity sdk is only used by the integrity data layer`() {
-        val allowed = setOf("core-network/core/network/di/CoreNetworkModule.kt")
+        val allowed = setOf("di/CoreNetworkModule.kt")
         val violations = ProjectSources.kotlinSources()
             .filter { "com.google.android.play.core.integrity" in code(it) }
             .map { ProjectSources.describe(it) }
-            .filterNot { it.startsWith("core-network/data/integrity/") || it in allowed }
+            .filterNot { it.startsWith("data/integrity/") || it in allowed }
         assertTrue(
-            "A Play Integrity API só pode ser usada em core-network/data/integrity: $violations",
+            "A Play Integrity API só pode ser usada em data/integrity: $violations",
             violations.isEmpty(),
         )
     }
@@ -67,7 +67,7 @@ class PlayIntegrityRulesTest {
 
     @Test
     fun `http client always carries the integrity interceptor`() {
-        val modules = ProjectSources.file("core/network/di/CoreNetworkModule.kt").readText()
+        val modules = ProjectSources.file("di/CoreNetworkModule.kt").readText()
         assertTrue(
             "O OkHttpClient do app deve registrar o PlayIntegrityInterceptor",
             Regex("""SecureHttpClientFactory\.create\s*\{[^}]*PlayIntegrityInterceptor""").containsMatchIn(modules),
