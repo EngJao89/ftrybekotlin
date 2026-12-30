@@ -2,6 +2,8 @@ package br.com.ftrybe.testing
 
 import br.com.ftrybe.domain.model.UserProfile
 import br.com.ftrybe.domain.repository.ProfileRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 /** Dados sintéticos para testes unitários. Nunca use dados reais de usuários. */
 object TestData {
@@ -16,8 +18,8 @@ class FakeProfileRepository(var result: Result<UserProfile> = Result.success(Tes
     var calls = 0
         private set
 
-    override suspend fun getProfile(): Result<UserProfile> {
+    override fun getProfile(): Flow<Result<UserProfile>> = flow {
         calls++
-        return result
+        emit(result)
     }
 }

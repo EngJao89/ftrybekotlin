@@ -9,7 +9,7 @@ import br.com.ftrybe.domain.auth.AuthPrompt
 import br.com.ftrybe.domain.auth.BiometricAvailability
 import javax.crypto.Cipher
 import kotlin.coroutines.resume
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -53,10 +53,13 @@ class AndroidBiometricAvailabilityChecker(context: Context) : BiometricAvailabil
  * autorizado se o usuário passar na biometria (ou PIN, quando permitido). O diálogo é exibido sobre a
  * Activity visível ([CurrentActivityProvider]); sem Activity visível o resultado é [CipherAuthResult.Failed].
  */
-class BiometricPromptAuthenticator(private val activities: CurrentActivityProvider) : CipherAuthenticator {
+class BiometricPromptAuthenticator(
+    private val activities: CurrentActivityProvider,
+    private val mainDispatcher: CoroutineDispatcher,
+) : CipherAuthenticator {
 
     override suspend fun authenticate(cipher: Cipher, prompt: AuthPrompt): CipherAuthResult =
-        withContext(Dispatchers.Main.immediate) {
+        withContext(mainDispatcher) {
             val activity = activities.current() ?: return@withContext CipherAuthResult.Failed
             suspendCancellableCoroutine<CipherAuthResult> { continuation ->
                 val callback = object : BiometricPrompt.AuthenticationCallback() {

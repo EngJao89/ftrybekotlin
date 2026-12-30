@@ -1,5 +1,6 @@
 package br.com.ftrybe.feature.explore.di
 
+import br.com.ftrybe.core.common.di.DefaultDispatcher
 import br.com.ftrybe.core.common.di.IoDispatcher
 import br.com.ftrybe.data.datasource.CategoryDataSource
 import br.com.ftrybe.data.datasource.LocalCategoryDataSource
@@ -13,7 +14,9 @@ import org.koin.dsl.module
 /** Dependências da feature explore: fonte de dados, repositório, caso de uso e ViewModel. */
 val featureExploreModule = module {
     single<CategoryDataSource> { LocalCategoryDataSource(ioDispatcher = get(IoDispatcher)) }
-    single<CategoryRepository> { CategoryRepositoryImpl(dataSource = get()) }
+    single<CategoryRepository> {
+        CategoryRepositoryImpl(dataSource = get(), defaultDispatcher = get(DefaultDispatcher))
+    }
     factory { GetCategoriesUseCase(repository = get()) }
     viewModelOf(::ExploreViewModel)
 }

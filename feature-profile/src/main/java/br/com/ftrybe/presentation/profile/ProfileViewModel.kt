@@ -5,6 +5,7 @@ import br.com.ftrybe.domain.usecase.GetProfileUseCase
 import br.com.ftrybe.presentation.base.BaseViewModel
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.base.NoUiEffect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(private val getProfile: GetProfileUseCase) :
@@ -23,7 +24,7 @@ class ProfileViewModel(private val getProfile: GetProfileUseCase) :
     private fun load() {
         setState { copy(content = LoadState.Loading) }
         viewModelScope.launch {
-            getProfile()
+            getProfile().first()
                 .onSuccess { setState { copy(content = LoadState.Success(it)) } }
                 .onFailure { setState { copy(content = LoadState.Error) } }
         }
