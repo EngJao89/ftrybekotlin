@@ -40,7 +40,11 @@ fun ProfileRoute(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     ProfileScreen(
         state = state,
-        onEvent = viewModel::onEvent,
+        onEvent = { event ->
+            when (event) {
+                ProfileUiEvent.Retry -> viewModel.process(ProfileIntent.Retry)
+            }
+        },
         modifier = modifier,
         privacySection = privacySection,
     )

@@ -33,12 +33,17 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `shows error when loading fails`() = runTest {
+    fun `shows error and emits a one-shot effect when loading fails`() = runTest {
         repository.result = TestData.failure()
+        val vm = viewModel()
 
-        viewModel().uiState.test {
+        vm.uiState.test {
             assertEquals(ProfileUiState(LoadState.Loading), awaitItem())
             assertEquals(ProfileUiState(LoadState.Error), awaitItem())
+        }
+        vm.effects.test {
+            assertEquals(ProfileEffect.ShowLoadError, awaitItem())
+            expectNoEvents()
         }
     }
 
@@ -51,7 +56,7 @@ class ProfileViewModelTest {
 
         vm.uiState.test {
             assertEquals(ProfileUiState(LoadState.Error), awaitItem())
-            vm.onEvent(ProfileUiEvent.Retry)
+            vm.process(ProfileIntent.Retry)
             assertEquals(ProfileUiState(LoadState.Loading), awaitItem())
             assertEquals(ProfileUiState(LoadState.Success(TestData.profile)), awaitItem())
         }
@@ -65,7 +70,7 @@ class ProfileViewModelTest {
         val updated = TestData.profile.copy(bio = "Bio atualizada")
         repository.result = Result.success(updated)
 
-        vm.onEvent(ProfileUiEvent.Retry)
+        vm.process(ProfileIntent.Retry)
         advanceUntilIdle()
 
         assertEquals(ProfileUiState(LoadState.Success(updated)), vm.uiState.value)

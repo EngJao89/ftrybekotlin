@@ -198,6 +198,13 @@ recompila ela e o `:app`.
 `Screen` → `onEvent(UiEvent)` → `ViewModel` → `UseCase` → `Repository` (interface) → `RepositoryImpl` → `DataSource`.
 O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (eventos únicos, como snackbar).
 
+### MVI (FTR-27)
+
+A avaliação MVVM × MVI está no [ADR-001](docs/architecture/ADR-001-mvi.md). O padrão das features continua
+sendo `BaseViewModel`. `BaseMviViewModel` (`core-ui`, pacote `presentation/mvi`) entra quando a tela tem
+muitos estados e eventos: intenções em `process()`, reducer puro e efeitos de única execução. A POC
+funcional é a tela de Perfil.
+
 ### Camada de dados assíncrona (FTR-32)
 
 - **Dispatchers injetáveis**: `coreCommonModule` registra `IoDispatcher` (`Dispatchers.IO`), `DefaultDispatcher`
@@ -242,7 +249,8 @@ Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `Welc
    `settings.gradle.kts`, em `app/build.gradle.kts` (`implementation` e `kover(project(...))`).
 2. `domain`: modelo, interface do repositório e use case.
 3. `data`: DTO + mapper, data source e implementação do repositório.
-4. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` e Screen
+4. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` (ou
+   `BaseMviViewModel` se a tela for complexa; ver [ADR-001](docs/architecture/ADR-001-mvi.md)) e Screen
    montada só com componentes do `core-designsystem` e `@FTrybePreviews` (loading, erro, vazio, conteúdo).
    Strings no `res/values/strings.xml` do módulo (`R` próprio: `br.com.ftrybe.feature.<nome>.R`).
 5. `feature/<nome>/di/Feature<Nome>Module.kt`: módulo Koin da feature, listado em `featureModules` (`AppModules.kt`).
