@@ -25,8 +25,8 @@ class DataLayerRulesTest {
     }
 
     @Test
-    fun `Dispatchers are bound only in core-common`() {
-        val allowed = "core-common/core/common/di/CoreCommonModule.kt"
+    fun `Dispatchers are bound only in CoreCommonModule`() {
+        val allowed = "di/CoreCommonModule.kt"
         val hardcoded = Regex("""Dispatchers\.(IO|Default|Main|Unconfined)\b""")
         val violations = ProjectSources.kotlinSources()
             .filter { hardcoded.containsMatchIn(codeOf(it)) }

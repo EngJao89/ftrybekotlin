@@ -31,7 +31,7 @@ Não há product flavors por enquanto; serão adicionados se necessário.
 ./gradlew assembleDebug        # gera o APK de debug
 ./gradlew installDebug         # instala em emulador/dispositivo conectado
 ./gradlew test                 # testes unitários
-./gradlew koverHtmlReportDebug # relatório de cobertura agregado de todos os módulos (app/build/reports/kover/htmlDebug); `koverVerifyDebug` aplica o mínimo
+./gradlew koverHtmlReportDebug # relatório de cobertura (app/build/reports/kover/htmlDebug); `koverVerifyDebug` aplica o mínimo
 ./gradlew connectedDebugAndroidTest   # testes de UI (Compose) em emulador/dispositivo conectado
 ./gradlew ktlintCheck          # estilo de código (ktlint); `ktlintFormat` corrige automaticamente
 ./gradlew lint                 # Android Lint
@@ -41,15 +41,15 @@ Ou abra o projeto no Android Studio e execute a configuração `app`.
 
 ## Testes unitários (ViewModels e UseCases)
 
-Ficam em `src/test` de cada módulo (os de arquitetura em `app/src/test`) e rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Turbine e `kotlinx-coroutines-test`.
+Ficam em `app/src/test` espelhando `domain`, `data`, `presentation` e `core` (os de arquitetura em `app/src/test/.../architecture`). Rodam na JVM, sem emulador. Stack: JUnit 4, MockK, Turbine e `kotlinx-coroutines-test`.
 
 - **UseCases** (`domain/usecase/*Test`, `domain/security/EvaluateDeviceIntegrityUseCaseTest`): repositórios
   mockados com MockK (`coEvery`/`coVerify`), cobrindo sucesso, erro e casos de borda (lista vazia, sem cache,
   cancelamento).
 - **ViewModels** (`presentation/*/*ViewModelTest`): use cases reais sobre fakes de repositório
-  (`testing/Fakes.kt` de cada módulo, dados sintéticos em `TestData`). Estados e efeitos são observados com Turbine
+  (`testing/Fakes.kt`, dados sintéticos em `TestData`). Estados e efeitos são observados com Turbine
   (`uiState.test { awaitItem() }`, `effects.test { ... }`), incluindo os intermediários (`Loading`).
-- **`MainDispatcherRule`** (`core-testing`, `testing/MainDispatcherRule.kt`): troca `Dispatchers.Main` por um
+- **`MainDispatcherRule`** (`app/src/test/.../testing/MainDispatcherRule.kt`): troca `Dispatchers.Main` por um
   `StandardTestDispatcher`. Use com `@get:Rule` em todo teste de ViewModel; dentro de `runTest`, avance as
   corrotinas com `advanceUntilIdle()` ou suspendendo em `awaitItem()`.
 - **Cobertura** (Kover): mínimo de 70% de linhas em `domain` e `presentation`, verificado por
@@ -58,7 +58,7 @@ Ficam em `src/test` de cada módulo (os de arquitetura em `app/src/test`) e roda
 
 ## Testes de UI (Compose Testing)
 
-Os testes instrumentados do app ficam em `app/src/androidTest` (o design system tem os seus em `core-designsystem`) e usam `ComposeTestRule` (`ui-test-junit4`):
+Os testes instrumentados do app ficam em `app/src/androidTest` e usam `ComposeTestRule` (`ui-test-junit4`):
 
 - **Telas isoladas** (`HomeScreenTest`, `ExploreScreenTest`, `ProfileScreenTest`, `DeviceIntegrityWarningTest`):
   renderizam a tela sem estado com cada `LoadState` (loading, sucesso, vazio, erro + retry).
@@ -66,7 +66,7 @@ Os testes instrumentados do app ficam em `app/src/androidTest` (o design system 
   nova tentativa e aviso de integridade, com ViewModels/use cases reais.
 - **Injeção de fakes**: o app usa Koin (não Hilt), então `KoinTestRule` reinicia o Koin com repositórios fake
   (`testing/TestFakes.kt`), sem rede, Keystore ou DataStore. Os dados são sintéticos; nunca use dados reais.
-- **`testTag`s**: identificadores estáveis centralizados em `core-ui` (`presentation/components/TestTags.kt`). Prefira-os
+- **`testTag`s**: identificadores estáveis centralizados em `presentation/components/TestTags.kt`. Prefira-os
   a textos para evitar testes frágeis; tags nunca carregam dados do usuário.
 - **CI**: o job `ui-tests` de `.github/workflows/android-ci.yml` roda `connectedDebugAndroidTest` em um
   emulador (API 34, animações desativadas).
@@ -129,61 +129,40 @@ publicação no Play Console precisa ser feita manualmente; o upload automático
 
 ## Arquitetura
 
-MVVM + Clean Architecture, modularizada (FTR-28) em `app`, `core-*` e `feature-*`. O pacote Kotlin continua
-`br.com.ftrybe` em todos os módulos e as camadas seguem separadas por pacote (`domain`, `data`, `presentation`).
+MVVM + Clean Architecture. O Gradle tem só o `:app`. Telas e infraestrutura ficam nas camadas
+compartilhadas (`data`, `domain`, `presentation`, `di`, `core`) — sem recriar essa árvore por feature.
 
-```
-:app ──► :feature-*  ──► :core-ui ─► :core-designsystem
-  │          │               └──────► :core-common
-  │          ├──► :core-data ───────► :core-common
-  │          └──► :core-network ────► :core-data, :core-common
-  └──► (também enxerga todos os :core-*)          :core-testing (só testImplementation)
-```
-
-| Módulo | Conteúdo |
+| Camada / pacote | Conteúdo |
 | --- | --- |
-| `:app` | Raiz de composição: `MainActivity`, `FTrybeApplication`, navegação (`AppRoute`, `FTrybeNavHost`, `MainScreen`), `di/AppModules.kt` (junta os módulos Koin), manifesto, R8 e assinatura. Testes de arquitetura |
-| `:core-common` | Logs estruturados e crash reporting (`AppLogger`, Sentry), `runCatchingCancellable`, `flowResult`, `IoDispatcher`, `DefaultDispatcher`, `MainDispatcher` |
-| `:core-ui` | Base de apresentação: `BaseViewModel`, `LoadState`, `UiContract`, `LoadStateContent`, `ObserveEffects`, `TestTags` |
-| `:core-data` | Armazenamento criptografado (`SecureStorage`, DataStore + Keystore), criptografia, integridade do aparelho (root/debug/emulador/assinatura) e cofre biométrico (`domain/auth`) |
-| `:core-network` | `SecureHttpClientFactory` (TLS 1.2+) e antifraude (sinais assinados, consentimento, `AntifraudInterceptor`) |
-| `:core-designsystem` | `FTrybeTheme`, tokens e componentes Compose `FTrybe*` com previews (ver [Design system](#design-system)) |
-| `:core-testing` | Utilitários de teste compartilhados (`MainDispatcherRule`) |
-| `:feature-welcome`, `:feature-home`, `:feature-explore`, `:feature-profile` | Cada uma com seu `domain`, `data` e `presentation`, strings e módulo Koin (`feature<Nome>Module`) |
-| `:feature-security` | Aviso de integridade do aparelho (`DeviceIntegrityWarning`) e `SecureWindow` (`FLAG_SECURE`) |
-| `:feature-antifraud` | Consentimento antifraude (LGPD): diálogo e configuração no Perfil |
+| `:app` | `MainActivity`, `FTrybeApplication`, navegação, `di/`, manifesto, R8 e as telas (`presentation/home`, `explore`, `profile`, `welcome`, `security`, `antifraud`) com `data`/`domain` compartilhados. Testes de arquitetura |
+| `core/logging`, `core/common` | Logs estruturados e crash reporting (`AppLogger`, Sentry), `runCatchingCancellable`, `flowResult`, `IoDispatcher`, `DefaultDispatcher`, `MainDispatcher` |
+| `presentation/base`, `presentation/mvi`, `presentation/components` | `BaseViewModel`, `LoadState`, `UiContract`, `LoadStateContent`, `ObserveEffects`, `TestTags` |
+| `data/storage`, `data/security`, `domain/auth` | Armazenamento criptografado (`SecureStorage`, DataStore + Keystore), criptografia, integridade do aparelho e cofre biométrico |
+| `data/network`, `data/antifraud`, `data/integrity` | `SecureHttpClientFactory` (TLS 1.2+), antifraude (sinais assinados, consentimento, `AntifraudInterceptor`) e Play Integrity |
+| `core/designsystem` | `FTrybeTheme`, tokens e componentes Compose `FTrybe*` com previews (ver [Design system](#design-system)) |
+| `testing` (só `src/test`) | `MainDispatcherRule` e fakes |
 
-### Regras entre módulos (`ModuleDependencyRulesTest`)
+### Regras de estrutura (`ModuleDependencyRulesTest`)
 
-- **Features não dependem umas das outras.** O que for compartilhado sobe para um `core-*`; a composição
-  acontece no `:app`. Exemplo: o `ProfileRoute` expõe o slot `privacySection`, que o `FTrybeNavHost` preenche
-  com o consentimento antifraude.
-- `core-*` nunca dependem de `feature-*` nem do `:app`, e respeitam a matriz do teste (`core-network` → `core-data`
-  → `core-common`; sem ciclos). Só o `:app` é `application`.
-- SDKs sensíveis ficam isolados: Sentry em `core-common`, `androidx.biometric`/DataStore em `core-data`, OkHttp e
-  Play Integrity em `core-network` (reforça as regras de segurança do projeto).
-- Cada módulo expõe seu módulo Koin (`coreDataModule`, `coreNetworkModule`, `featureHomeModule`...); o `:app`
-  apenas os lista em `appModules`. Casos de uso ficam em módulos `...DomainModule` para os testes de UI
-  trocarem só a infraestrutura por fakes.
-- As regras de segurança/arquitetura (`architecture/*RulesTest`) varrem os fontes de **todos** os módulos
-  (`ProjectSources`); o `core-designsystem` tem regras próprias.
+- O Gradle tem só o `:app`. Não recrie módulos `core-*`/`feature-*` nem a árvore `feature/<nome>`.
+- SDKs sensíveis ficam isolados no pacote dono: Sentry em `core/logging`, `androidx.biometric` em
+  `data/security/biometric`, DataStore em `data/storage` (+ `di/CoreDataModule.kt`), OkHttp e Play
+  Integrity em `data/network|antifraud|integrity` (+ `di/CoreNetworkModule.kt`).
+- Os módulos Koin (`coreCommonModule`, `coreDataModule`, `coreNetworkModule` e os `...DomainModule`)
+  ficam em `di/`, junto de `AppModules.kt`. Os casos de uso ficam em `...DomainModule` para os testes
+  de UI trocarem só a infraestrutura por fakes.
+- As regras de segurança/arquitetura (`architecture/*RulesTest`) varrem os fontes do `:app`
+  (`ProjectSources`); o design system tem `DesignSystemComponentRulesTest`.
+- Se uma tela precisar de UI de outra, receba por slot e ligue na navegação. Exemplo: o `ProfileRoute`
+  expõe `privacySection`, preenchido pelo `FTrybeNavHost` com o consentimento antifraude.
 
 ### Build: convention plugins e version catalog
 
-Versões em `gradle/libs.versions.toml`; a configuração comum dos módulos fica em `build-logic/convention`:
+Versões em `gradle/libs.versions.toml`. O `:app` declara o plugin de application e as dependências
+diretamente. `build-logic/convention` ainda registra `ftrybe.android.library` e
+`ftrybe.android.library.compose` para um eventual módulo de biblioteca.
 
-| Plugin | O que faz |
-| --- | --- |
-| `ftrybe.android.library` | AGP library, SDKs (`compileSdk 37`, `minSdk 26`), Java 11, ktlint, Kover e dependências de teste unitário |
-| `ftrybe.android.library.compose` | O anterior + Jetpack Compose |
-| `ftrybe.android.feature` | O anterior + `core-common`, `core-ui`, `core-designsystem`, Koin, lifecycle e corrotinas |
-
-Um módulo novo precisa só do plugin, do `namespace` e de suas dependências específicas, e de `include(":nome")` no
-`settings.gradle.kts`. A cobertura (Kover) é agregada no `:app` (`kover(project(...))` em `app/build.gradle.kts`):
-inclua nele o módulo novo.
-
-O build incremental e o cache de configuração/build ficam ativos (`gradle.properties`); alterar uma feature só
-recompila ela e o `:app`.
+O build incremental e o cache de configuração/build ficam ativos (`gradle.properties`).
 
 ### Regra de dependência
 
@@ -201,7 +180,7 @@ O `ViewModel` expõe `uiState: StateFlow<UiState>` e `effects: Flow<UiEffect>` (
 ### MVI (FTR-27)
 
 A avaliação MVVM × MVI está no [ADR-001](docs/architecture/ADR-001-mvi.md). O padrão das features continua
-sendo `BaseViewModel`. `BaseMviViewModel` (`core-ui`, pacote `presentation/mvi`) entra quando a tela tem
+sendo `BaseViewModel`. `BaseMviViewModel` (pacote `presentation/mvi`) entra quando a tela tem
 muitos estados e eventos: intenções em `process()`, reducer puro e efeitos de única execução. A POC
 funcional é a tela de Perfil.
 
@@ -234,32 +213,31 @@ funcional é a tela de Perfil.
 
 ### Injeção de dependência
 
-Koin (sem geração de código). Cada módulo Gradle declara o seu módulo Koin (`core-common`: `coreCommonModule`;
-`core-data`: `coreDataModule(...)`/`coreDataDomainModule`; `core-network`: `coreNetworkModule`/`coreNetworkDomainModule`;
-features: `feature<Nome>Module`) e o `:app` os junta em `di/AppModules.kt` (`appModules`).
+Koin (sem geração de código). Os módulos de infraestrutura e domínio (`coreCommonModule`,
+`coreDataModule(...)`/`coreDataDomainModule`, `coreNetworkModule`/`coreNetworkDomainModule`) e os das
+telas ficam em `di/` (`appModules`).
 
 ### Feature de exemplo: `welcome`
 
-Referência ponta a ponta para novas features: `GetWelcomeMessageUseCase`, `WelcomeRepository`/`WelcomeRepositoryImpl`,
+Referência ponta a ponta: `GetWelcomeMessageUseCase`, `WelcomeRepository`/`WelcomeRepositoryImpl`,
 `LocalWelcomeDataSource` e `WelcomeViewModel` (`WelcomeUiState`, `WelcomeUiEvent`, `WelcomeUiEffect`).
 
-### Como criar uma nova feature
+### Como criar uma nova tela
 
-1. Crie o módulo `feature-<nome>` (`plugins { id("ftrybe.android.feature") }` + `namespace`), inclua-o no
-   `settings.gradle.kts`, em `app/build.gradle.kts` (`implementation` e `kover(project(...))`).
-2. `domain`: modelo, interface do repositório e use case.
-3. `data`: DTO + mapper, data source e implementação do repositório.
-4. `presentation/<feature>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` (ou
+1. `domain`: modelo, interface do repositório e use case.
+2. `data`: DTO + mapper, data source e implementação do repositório.
+3. `presentation/<tela>`: contrato (State/Event/Effect), ViewModel estendendo `BaseViewModel` (ou
    `BaseMviViewModel` se a tela for complexa; ver [ADR-001](docs/architecture/ADR-001-mvi.md)) e Screen
-   montada só com componentes do `core-designsystem` e `@FTrybePreviews` (loading, erro, vazio, conteúdo).
-   Strings no `res/values/strings.xml` do módulo (`R` próprio: `br.com.ftrybe.feature.<nome>.R`).
-5. `feature/<nome>/di/Feature<Nome>Module.kt`: módulo Koin da feature, listado em `featureModules` (`AppModules.kt`).
-6. Rota em `AppRoute`/`FTrybeNavHost` no `:app`. Se precisar de algo de outra feature, receba por parâmetro
-   (slot/lambda) preenchido no `:app`.
+   montada só com componentes de `core/designsystem` e `@FTrybePreviews` (loading, erro, vazio, conteúdo).
+   Strings em `app/src/main/res/values/strings.xml` (`br.com.ftrybe.R`).
+4. Registre fonte, repositório, use case e ViewModel em `di/AppModules.kt`.
+5. Testes em `app/src/test`, espelhando `domain`, `data` e `presentation`. Fakes em `testing/Fakes.kt`.
+6. Rota em `AppRoute`/`FTrybeNavHost`. Se precisar de UI de outra tela, receba por parâmetro
+   (slot/lambda) preenchido na navegação.
 
 ## Tema e navegação (Compose)
 
-- **Tema**: `FTrybeTheme` (módulo `core-designsystem`) em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
+- **Tema**: `FTrybeTheme` (`core/designsystem`) em Material 3 com paletas clara e escura dedicadas e suporte opcional a `dynamicColor` (Android 12+).
 - **Navegação (`presentation/navigation`)**: `FTrybeNavHost` com `Navigation Compose` e rotas tipadas `@Serializable` (`AppRoute.Home`, `AppRoute.Explore`, `AppRoute.Profile`).
 - **Activity única**: `MainActivity` (`launchMode="singleTop"`) hospeda `MainRoute`, que preserva o estado de cada aba (`saveState` / `restoreState`) e encaminha novos intents ao `NavHostController`.
 - **Deep links básicos**: `ftrybe://home`, `ftrybe://explore` e `ftrybe://profile` declarados no `AndroidManifest.xml` e no `FTrybeNavHost`.
@@ -280,15 +258,15 @@ Navegação por `NavigationBar` em `presentation/main/MainScreen.kt` integrada a
 
 ## Design system
 
-Módulo `core-designsystem` (FTR-29): tokens (cores, tipografia, formas, espaçamento, tamanhos), `FTrybeTheme` e
+Pacote `core/designsystem` (FTR-29): tokens (cores, tipografia, formas, espaçamento, tamanhos), `FTrybeTheme` e
 componentes reutilizáveis (`FTrybeButton`, `FTrybeTextField`, `FTrybeCard`, `FTrybeTopBar`, `FTrybeLoading`,
 `FTrybeErrorState`, `FTrybeEmptyState`, `FTrybeListItem`, `FTrybeAvatar`, `FTrybeNavigationBar`, `FTrybeScaffold`,
 `FTrybeAlertDialog`), todos com `@FTrybePreviews`. Uso, tokens e como criar componentes:
-[`core-designsystem/README.md`](core-designsystem/README.md).
+[`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md).
 
-- As features usam **apenas** o design system: `DesignSystemUsageRulesTest` (app) proíbe Material 3 direto
+- As telas usam **apenas** o design system: `DesignSystemUsageRulesTest` proíbe Material 3 direto
   (exceto `Text`/`SnackbarHostState`), `MaterialTheme`, cores e `dp` literais e `@Preview` cru.
-- `DesignSystemComponentRulesTest` (módulo) exige prefixo `FTrybe`, `modifier` e preview em todo componente público.
+- `DesignSystemComponentRulesTest` exige prefixo `FTrybe`, `modifier` e preview em todo componente público.
 - A regra `.cursor/rules/design-system.mdc` orienta novos desenvolvimentos nesse padrão.
 
 ## Segurança (hardening)
@@ -498,11 +476,11 @@ interceptor são sempre descartados.
 ## Play Integrity API
 
 Implementado em FTR-44. Nas mesmas requisições marcadas com `sensitiveAction(...)`, o `PlayIntegrityInterceptor`
-(`core-network/data/integrity`) pede um **nonce ao servidor**, obtém o token da Play Integrity API e o envia em
+(`data/integrity`) pede um **nonce ao servidor**, obtém o token da Play Integrity API e o envia em
 `X-FTrybe-Integrity-Token` (ou o motivo da falha em `X-FTrybe-Integrity-Error`). **O token é validado no servidor,
 nunca no cliente**: o backend o decodifica com `decodeIntegrityToken`, confere app, aparelho e conta e responde com
 `X-FTrybe-Integrity-Decision` (`allow`, `alert`, `limit` ou `block`). O app só repassa essa decisão à UI
-(`IntegrityDecisionNotice` no `feature-security`); quem bloqueia ou limita é o servidor. O cliente falha aberto.
+(`IntegrityDecisionNotice` em `presentation/security`); quem bloqueia ou limita é o servidor. O cliente falha aberto.
 
 | Variável / propriedade | Para quê |
 | --- | --- |

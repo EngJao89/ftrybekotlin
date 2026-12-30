@@ -5,13 +5,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Guardrails do design system (FTR-29): as features montam a UI apenas com tema, tokens e componentes
- * do módulo `core-designsystem`. Se um componente faltar, crie-o lá (com preview) em vez de usar
- * Material 3 direto. Veja `core-designsystem/README.md`.
+ * Guardrails do design system (FTR-29): as telas montam a UI apenas com tema, tokens e componentes
+ * de `core/designsystem`. Se um componente faltar, crie-o lá (com preview) em vez de usar
+ * Material 3 direto. Veja `docs/DESIGN_SYSTEM.md`.
  */
 class DesignSystemUsageRulesTest {
 
     private fun uiSources() = ProjectSources.kotlinSources()
+        .filterNot { "/core/designsystem/" in it.invariantSeparatorsPath }
         .filter { "androidx.compose" in it.readText() }
 
     private fun violations(predicate: (String) -> Boolean) = uiSources().flatMap { file ->
@@ -25,7 +26,7 @@ class DesignSystemUsageRulesTest {
                 line.removePrefix("import ").trim() !in ALLOWED_MATERIAL3
         }
         assertTrue(
-            "Use os componentes FTrybe* do core-designsystem em vez de Material 3 direto " +
+            "Use os componentes FTrybe* do design system em vez de Material 3 direto " +
                 "(permitidos: $ALLOWED_MATERIAL3): $found",
             found.isEmpty(),
         )
@@ -45,7 +46,7 @@ class DesignSystemUsageRulesTest {
     @Test
     fun `legacy app theme package is not used`() {
         assertTrue(
-            "O tema vive em core-designsystem; não recrie ui/theme no app",
+            "O tema vive em core/designsystem; não recrie ui/theme no app",
             ProjectSources.sourceRoots.none { File(it, "ui/theme").exists() },
         )
         val found = violations { "br.com.ftrybe.ui.theme" in it }
