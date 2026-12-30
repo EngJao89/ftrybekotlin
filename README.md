@@ -118,7 +118,9 @@ base64 -w0 release.jks   # valor do secret ANDROID_KEYSTORE_BASE64
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Secrets | Assinatura do release |
 | `SENTRY_DSN`, `SENTRY_AUTH_TOKEN` | Secrets (opcionais) | Crash reporting e upload do mapping do R8 |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | Secret | Conta de serviço (papel *Firebase App Distribution Admin*) |
-| `FIREBASE_APP_ID` | Variable | ID do app no Firebase (`br.com.ftrybe`). Vazio = pula o Firebase |
+| `FIREBASE_APP_ID` | Variable | ID do app no Firebase (`br.com.ftrybe`). Vazio = pula o App Distribution; Performance também exige API key e Project ID |
+| `FIREBASE_API_KEY` | Secret (opcional) | API key do Firebase Performance (FTR-48). Sem ela (e sem Project ID) a coleta fica desligada |
+| `FIREBASE_PROJECT_ID` | Variable (opcional) | Project ID do Firebase Performance (FTR-48) |
 | `FIREBASE_TESTER_GROUPS` | Variable (opcional) | Grupos de testers (padrão `internal-testers`) |
 | `PLAY_INTERNAL_ENABLED` (`true`) e `PLAY_SERVICE_ACCOUNT_JSON` | Variable e Secret (opcionais) | Publica o AAB na trilha interna do Play Console |
 | `FTRYBE_SIGNING_SHA256` | Variable (opcional) | Usada só no CI de PR (`android-ci.yml`) |
@@ -135,7 +137,7 @@ compartilhadas (`data`, `domain`, `presentation`, `di`, `core`) — sem recriar 
 | Camada / pacote | Conteúdo |
 | --- | --- |
 | `:app` | `MainActivity`, `FTrybeApplication`, navegação, `di/`, manifesto, R8 e as telas (`presentation/home`, `explore`, `profile`, `welcome`, `security`, `antifraud`) com `data`/`domain` compartilhados. Testes de arquitetura |
-| `core/logging`, `core/common` | Logs estruturados e crash reporting (`AppLogger`, Sentry), `runCatchingCancellable`, `flowResult`, `IoDispatcher`, `DefaultDispatcher`, `MainDispatcher` |
+| `core/logging`, `core/common`, `core/performance` | Logs estruturados e crash reporting (`AppLogger`, Sentry); métricas e traces (`PerformanceMonitoring`, Firebase Performance) |
 | `presentation/base`, `presentation/mvi`, `presentation/components` | `BaseViewModel`, `LoadState`, `UiContract`, `LoadStateContent`, `ObserveEffects`, `TestTags` |
 | `data/storage`, `data/security`, `domain/auth` | Armazenamento criptografado (`SecureStorage`, DataStore + Keystore), criptografia, integridade do aparelho e cofre biométrico |
 | `data/network`, `data/antifraud`, `data/integrity` | `SecureHttpClientFactory` (TLS 1.2+), antifraude (sinais assinados, consentimento, `AntifraudInterceptor`) e Play Integrity |
@@ -145,7 +147,7 @@ compartilhadas (`data`, `domain`, `presentation`, `di`, `core`) — sem recriar 
 ### Regras de estrutura (`ModuleDependencyRulesTest`)
 
 - O Gradle tem só o `:app`. Não recrie módulos `core-*`/`feature-*` nem a árvore `feature/<nome>`.
-- SDKs sensíveis ficam isolados no pacote dono: Sentry em `core/logging`, `androidx.biometric` em
+- SDKs sensíveis ficam isolados no pacote dono: Sentry em `core/logging`, Firebase Performance em `core/performance`, `androidx.biometric` em
   `data/security/biometric`, DataStore em `data/storage` (+ `di/CoreDataModule.kt`), OkHttp e Play
   Integrity em `data/network|antifraud|integrity` (+ `di/CoreNetworkModule.kt`).
 - Os módulos Koin (`coreCommonModule`, `coreDataModule`, `coreNetworkModule` e os `...DomainModule`)
@@ -363,7 +365,7 @@ Implementado em FTR-42. Verificado por `DataProtectionRulesTest` (roda em `./gra
 
 - **Persistir algo sensível** (token, sessão, cache de dados pessoais): injete `SecureStorage` (`get`/`put`/`remove`/`clear`).
 - **Chamar APIs**: injete o `OkHttpClient` do Koin (criado por `SecureHttpClientFactory`) e use sempre `https://`.
-  Lembre-se de declarar a permissão `INTERNET` no manifesto quando a primeira chamada real for adicionada.
+  A permissão `INTERNET` já está no manifesto para Sentry e Firebase Performance.
 - A chave do Keystore não é exportável nem faz backup; reinstalar o app ou restaurar em outro aparelho apaga os dados cifrados.
 
 ### Verificar o hardening localmente
@@ -408,6 +410,29 @@ SENTRY_DSN=... SENTRY_AUTH_TOKEN=... ./gradlew assembleRelease   # CI de release
 - Traces: 100% em debug e 10% em release (`SentryCrashReporter`). Sem Session Replay (telas com `FLAG_SECURE`).
   Ambientes: `debug` no build debuggable e `production` no release.
 - Em produção, ative "Prevent Storing of IP Addresses" no projeto Sentry para não guardar a geolocalização por IP.
+
+## Métricas de performance e tracing
+
+Implementado em FTR-48. Mede startup, telas e rede. Guardrails em `PerformanceRulesTest`,
+`ObservabilityRulesTest` e `core/performance/*Test`. Dashboard, metas e alertas:
+[`docs/observability/PERFORMANCE.md`](docs/observability/PERFORMANCE.md).
+
+| Item | Onde | Observações |
+| --- | --- | --- |
+| Firebase Performance | `FirebasePerformanceMonitoring` (`core/performance`), iniciado em `FTrybeApplication` | Inicialização manual (`FirebaseInitProvider` removido); inativo sem App ID, API key e Project ID |
+| Fachada | `PerformanceMonitoring` / `PerformanceTracer` | O restante do app não importa o SDK. Sem config, tracer no-op |
+| Traces | `startup`, `screen_home`, `screen_explore`, `screen_profile` + HTTP sanitizado | Startup: `Application.onCreate` → primeiro frame (`reportFullyDrawn`). Rede: `PerformanceHttpInterceptor` |
+| Baseline Profile | `src/main/baselineProfiles/baseline-prof.txt` + `profileinstaller` | Regenerar com `BaselineProfileGenerator` (ver o doc de performance) |
+| Macrobenchmark | `StartupMacrobenchmark` no variant `benchmark` | Desligado no `connectedDebugAndroidTest` do CI |
+
+### Configuração
+
+| Variável / arquivo | Para quê |
+| --- | --- |
+| `app/google-services.json` | Configuração local (não versionar) |
+| `FIREBASE_APP_ID`, `FIREBASE_API_KEY`, `FIREBASE_PROJECT_ID` | CI / `-P`. Os três preenchidos ativam a coleta |
+
+Não use o SDK do Firebase fora de `core/performance` (o teste falha) nem na camada `domain`.
 
 ## Antifraude: sinais de dispositivo e comportamento
 
@@ -470,8 +495,9 @@ interceptor são sempre descartados.
 - **Novo sinal**: acrescente-o a `AntifraudSignals` (domain), colete-o em `CollectAntifraudSignalsUseCase` (com
   consentimento se identificar a pessoa/aparelho), serialize-o em `AntifraudEnvelope.kt` (incremente `version` se mudar
   o contrato) e cubra com testes. Sinais de integridade continuam em `SecuritySignal` (ver "Segurança").
-- Ainda não há API real nem `INTERNET` no manifesto: a permissão e o `sensitiveAction` entram junto com a primeira
-  chamada de login/pagamento. Ao ter backend, registre a chave pública do app e valide o contrato acima.
+- Ainda não há API real: o `sensitiveAction` entra junto com a primeira chamada de login/pagamento. `INTERNET`
+  já está no manifesto (Sentry e Firebase Performance). Ao ter backend, registre a chave pública do app e
+  valide o contrato acima.
 
 ## Play Integrity API
 

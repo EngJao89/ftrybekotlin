@@ -21,10 +21,12 @@ import br.com.ftrybe.core.designsystem.component.FTrybeAvatar
 import br.com.ftrybe.core.designsystem.component.FTrybeTopBar
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
+import br.com.ftrybe.core.performance.PerformanceTraces
 import br.com.ftrybe.domain.model.UserProfile
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
 import br.com.ftrybe.presentation.components.TestTags
+import br.com.ftrybe.presentation.components.TraceScreenLoad
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -38,6 +40,7 @@ fun ProfileRoute(
     privacySection: @Composable () -> Unit = {},
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TraceScreenLoad(PerformanceTraces.SCREEN_PROFILE, ready = state.content !is LoadState.Loading)
     ProfileScreen(
         state = state,
         onEvent = { event ->

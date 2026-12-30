@@ -41,7 +41,7 @@ Em um aparelho real com o APK/AAB de release:
 ## 4. Privacidade e Play Store
 
 - [ ] A ficha de *Data safety* do Play Console reflete a coleta real (localização aproximada com consentimento,
-  identificador do app, dados de falha/diagnóstico do Sentry).
+  identificador do app, dados de falha/diagnóstico do Sentry e métricas de performance do Firebase).
 - [ ] A política de privacidade está publicada e linkada (PRIVACY-3).
 - [ ] As permissões do manifesto final (`aapt dump permissions`) batem com as esperadas e não incluem localização
   precisa.

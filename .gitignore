@@ -17,3 +17,7 @@ local.properties
 # Keystores de assinatura nunca são versionados (FTR-36)
 *.jks
 *.keystore
+
+# Configuração do Firebase (FTR-48): App ID / API key / Project ID vêm do arquivo local ou do CI
+app/google-services.json
+google-services.json

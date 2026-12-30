@@ -18,15 +18,18 @@ import br.com.ftrybe.core.designsystem.component.FTrybeCard
 import br.com.ftrybe.core.designsystem.component.FTrybeTopBar
 import br.com.ftrybe.core.designsystem.preview.FTrybePreviews
 import br.com.ftrybe.core.designsystem.theme.FTrybeTheme
+import br.com.ftrybe.core.performance.PerformanceTraces
 import br.com.ftrybe.domain.model.Highlight
 import br.com.ftrybe.presentation.base.LoadState
 import br.com.ftrybe.presentation.components.LoadStateContent
 import br.com.ftrybe.presentation.components.TestTags
+import br.com.ftrybe.presentation.components.TraceScreenLoad
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun HomeRoute(modifier: Modifier = Modifier, viewModel: HomeViewModel = koinViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    TraceScreenLoad(PerformanceTraces.SCREEN_HOME, ready = state.content !is LoadState.Loading)
     HomeScreen(state = state, onEvent = viewModel::onEvent, modifier = modifier)
 }
 

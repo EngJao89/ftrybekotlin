@@ -47,6 +47,60 @@ val playIntegrityNonceUrl: String = (
     ).get().trim()
 
 /**
+ * Firebase Performance (FTR-48). Valores de `-P` / ambiente, ou lidos de `app/google-services.json`
+ * (nunca versionado). Vazios = coleta desligada.
+ */
+data class FirebasePerfConfig(val appId: String, val apiKey: String, val projectId: String) {
+    val isEnabled: Boolean get() = appId.isNotBlank() && apiKey.isNotBlank() && projectId.isNotBlank()
+}
+
+fun quoted(value: String) = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
+fun envOrProperty(property: String, env: String): String = (
+    providers.gradleProperty(property).orElse(providers.environmentVariable(env)).orElse("")
+    ).get().trim()
+
+fun firebasePerfFromGoogleServices(preferredPackages: List<String>): FirebasePerfConfig {
+    val file = file("google-services.json")
+    if (!file.isFile) return FirebasePerfConfig("", "", "")
+    @Suppress("UNCHECKED_CAST")
+    val root = groovy.json.JsonSlurper().parse(file) as Map<String, Any?>
+    val projectInfo = root["project_info"] as? Map<*, *> ?: return FirebasePerfConfig("", "", "")
+    val projectId = projectInfo["project_id"]?.toString().orEmpty()
+    val clients = root["client"] as? List<*> ?: return FirebasePerfConfig("", "", projectId)
+    val match = preferredPackages.firstNotNullOfOrNull { wanted ->
+        clients.mapNotNull { it as? Map<*, *> }.firstOrNull { client ->
+            val info = client["client_info"] as? Map<*, *>
+            val android = info?.get("android_client_info") as? Map<*, *>
+            android?.get("package_name")?.toString() == wanted
+        }
+    } ?: return FirebasePerfConfig("", "", projectId)
+    val info = match["client_info"] as? Map<*, *>
+    val appId = info?.get("mobilesdk_app_id")?.toString().orEmpty()
+    val apiKey = ((match["api_key"] as? List<*>)?.firstOrNull() as? Map<*, *>)
+        ?.get("current_key")?.toString().orEmpty()
+    return FirebasePerfConfig(appId, apiKey, projectId)
+}
+
+fun resolveFirebasePerf(preferredPackages: List<String>): FirebasePerfConfig {
+    val fromEnv = FirebasePerfConfig(
+        appId = envOrProperty("ftrybe.firebase.appId", "FIREBASE_APP_ID"),
+        apiKey = envOrProperty("ftrybe.firebase.apiKey", "FIREBASE_API_KEY"),
+        projectId = envOrProperty("ftrybe.firebase.projectId", "FIREBASE_PROJECT_ID"),
+    )
+    if (fromEnv.isEnabled) return fromEnv
+    val fromFile = firebasePerfFromGoogleServices(preferredPackages)
+    return FirebasePerfConfig(
+        appId = fromEnv.appId.ifBlank { fromFile.appId },
+        apiKey = fromEnv.apiKey.ifBlank { fromFile.apiKey },
+        projectId = fromEnv.projectId.ifBlank { fromFile.projectId },
+    )
+}
+
+val firebasePerfRelease = resolveFirebasePerf(listOf("br.com.ftrybe"))
+val firebasePerfDebug = resolveFirebasePerf(listOf("br.com.ftrybe.debug", "br.com.ftrybe"))
+
+/**
  * Versionamento (FTR-36). No CI de release, o workflow deriva estes valores da tag `vMAJOR.MINOR.PATCH`
  * e os passa por `-Pftrybe.versionName=...`/`-Pftrybe.versionCode=...` (ou pelas variáveis de ambiente
  * `FTRYBE_VERSION_NAME`/`FTRYBE_VERSION_CODE`). Sem eles, builds locais usam 1.0 / 1.
@@ -97,6 +151,13 @@ android {
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
         buildConfigField("long", "PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER", "${playIntegrityCloudProjectNumber}L")
         buildConfigField("String", "PLAY_INTEGRITY_NONCE_URL", "\"$playIntegrityNonceUrl\"")
+        buildConfigField("String", "FIREBASE_APP_ID", quoted(firebasePerfRelease.appId))
+        buildConfigField("String", "FIREBASE_API_KEY", quoted(firebasePerfRelease.apiKey))
+        buildConfigField("String", "FIREBASE_PROJECT_ID", quoted(firebasePerfRelease.projectId))
+
+        // Macrobenchmark fica desligado no `connectedDebugAndroidTest` do CI; reative com
+        // `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=Macrobenchmark`.
+        testInstrumentationRunnerArguments["androidx.benchmark.enabledRules"] = "None"
     }
 
     signingConfigs {
@@ -115,6 +176,9 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             isDebuggable = true
+            buildConfigField("String", "FIREBASE_APP_ID", quoted(firebasePerfDebug.appId))
+            buildConfigField("String", "FIREBASE_API_KEY", quoted(firebasePerfDebug.apiKey))
+            buildConfigField("String", "FIREBASE_PROJECT_ID", quoted(firebasePerfDebug.projectId))
         }
         release {
             // Hardening (FTR-45): não relaxe nada disso sem atualizar README/SecurityHardeningRulesTest.
@@ -127,6 +191,13 @@ android {
             optimization {
                 enable = true
             }
+        }
+        // Macrobenchmark / Baseline Profile (FTR-48): release-like, instalável com a chave de debug.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+            isDebuggable = false
         }
     }
     compileOptions {
@@ -173,6 +244,8 @@ tasks.withType<Test>().configureEach {
     inputs.file("../settings.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../build-logic/convention/src").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file("build.gradle.kts").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("../docs/observability/PERFORMANCE.md").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file("src/main/baselineProfiles/baseline-prof.txt").withPathSensitivity(PathSensitivity.RELATIVE)
     // SecurityGuidelinesRulesTest (FTR-40) lê o mapa MASVS, os checklists e os workflows.
     inputs.dir("../docs/security").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../.github").withPathSensitivity(PathSensitivity.RELATIVE)
@@ -264,6 +337,13 @@ dependencies {
     // Logs estruturados e crash reporting (FTR-47): o Sentry fica isolado em core/logging.
     implementation(libs.sentry.android)
 
+    // Métricas e traces (FTR-48): Firebase Performance isolado em core/performance.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.perf)
+
+    // Baseline Profiles (FTR-48): instala o perfil AOT no primeiro start / Play.
+    implementation(libs.androidx.profileinstaller)
+
     // Dados locais criptografados (DataStore + Keystore) e biometria (FTR-41/FTR-42)
     implementation(libs.androidx.datastore)
     implementation(libs.androidx.biometric)
@@ -288,6 +368,8 @@ dependencies {
     androidTestImplementation(libs.androidx.navigation.testing)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.benchmark.macro.junit4)
+    androidTestImplementation(libs.androidx.uiautomator)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
