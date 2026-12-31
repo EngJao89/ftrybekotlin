@@ -26,7 +26,7 @@ playIntegrity = "1.7.0"
 firebaseBom = "35.3.0"
 profileinstaller = "1.4.1"
 benchmark = "1.5.0"
-uiautomator = "2.3.0"
+uiautomator = "2.4.1"
 
 [libraries]
 # Usado apenas pelo build-logic (convention plugins).
